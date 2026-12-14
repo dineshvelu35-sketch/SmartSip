@@ -6,6 +6,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -33,12 +36,33 @@ jobs:
       - name: Build debug APK
         run: ./gradlew --no-daemon assembleDebug
 
+      - name: Build release bundle (unsigned AAB, for Play signing)
+        run: ./gradlew --no-daemon bundleRelease
+
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
           name: SmartSip-debug-apk
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+
+      - name: Upload release bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: SmartSip-release-aab-unsigned
+          path: app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
+
+      - name: Publish debug APK to the 'debug-latest' release
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk SmartSip-v1.0-debug.apk
+          gh release delete debug-latest --yes --cleanup-tag || true
+          gh release create debug-latest SmartSip-v1.0-debug.apk \
+            --prerelease --title "SmartSip debug build (latest main)" \
+            --notes "Installable debug APK built by CI from commit ${{ github.sha }}. Unsigned for Play; for testing only."
 
       - name: Upload reports on failure
         if: failure()
