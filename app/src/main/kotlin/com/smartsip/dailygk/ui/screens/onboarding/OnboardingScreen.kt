@@ -1,5 +1,6 @@
 package com.smartsip.dailygk.ui.screens.onboarding
 
+import com.smartsip.dailygk.ui.components.BrandLogo
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -54,6 +55,8 @@ fun OnboardingScreen(onFinished: () -> Unit) {
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
+                        BrandLogo(96.dp)
+                        Spacer(Modifier.height(24.dp))
                         Text(
                             text = stringResource(p.titleRes),
                             style = MaterialTheme.typography.headlineMedium,

@@ -1,5 +1,6 @@
 package com.smartsip.dailygk.ui.screens.profile
 
+import com.smartsip.dailygk.ui.components.BrandLogo
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -83,6 +84,7 @@ fun ProfileScreen(
         Column(modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp)) {
+                    BrandLogo(48.dp, Modifier.padding(bottom = 8.dp))
                     Text(
                         stringResource(R.string.home_level_label, levelProgress.level, stringResource(levelNameRes(levelProgress.level))),
                         style = MaterialTheme.typography.titleLarge,

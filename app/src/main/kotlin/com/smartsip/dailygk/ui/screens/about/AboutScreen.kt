@@ -1,5 +1,6 @@
 package com.smartsip.dailygk.ui.screens.about
 
+import com.smartsip.dailygk.ui.components.BrandLogo
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -28,8 +29,10 @@ fun AboutScreen(onBack: () -> Unit) {
         )
     }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(16.dp).verticalScroll(rememberScrollState())) {
-            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
-            Text(stringResource(R.string.settings_app_version) + ": 1.0.0", style = MaterialTheme.typography.labelLarge)
+            BrandLogo(80.dp)
+            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(top = 8.dp))
+            Text(stringResource(R.string.app_tagline), style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.settings_app_version) + ": " + com.smartsip.dailygk.BuildConfig.VERSION_NAME, style = MaterialTheme.typography.labelLarge)
             Text(stringResource(R.string.about_app_body), modifier = Modifier.padding(top = 12.dp))
             Text(stringResource(R.string.privacy_policy_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 24.dp))
             Text(stringResource(R.string.privacy_policy_body), modifier = Modifier.padding(top = 8.dp))

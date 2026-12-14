@@ -1,5 +1,6 @@
 package com.smartsip.dailygk.ui.screens.settings
 
+import com.smartsip.dailygk.ui.components.BrandLogo
 import android.app.TimePickerDialog
 import android.content.Intent
 import android.widget.Toast
@@ -121,6 +122,7 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit, onAbout: () -> U
     ) { padding ->
         Column(Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
 
+            BrandLogo(56.dp, Modifier.padding(16.dp))
             SectionHeader(stringResource(R.string.settings_section_general))
             Text(stringResource(R.string.settings_language), modifier = Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodyLarge)
             Column(Modifier.padding(horizontal = 16.dp)) {
@@ -218,7 +220,7 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit, onAbout: () -> U
                     }
                     context.startActivity(Intent.createChooser(send, null))
                 })
-            ListItem(headlineContent = { Text(stringResource(R.string.settings_app_version)) }, supportingContent = { Text("1.0.0 (1)") })
+            ListItem(headlineContent = { Text(stringResource(R.string.settings_app_version)) }, supportingContent = { Text("${com.smartsip.dailygk.BuildConfig.VERSION_NAME} (${com.smartsip.dailygk.BuildConfig.VERSION_CODE})") })
             Text(stringResource(R.string.exam_disclaimer), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp, 8.dp))
             Text(stringResource(R.string.translation_review_notice), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp, 0.dp))
         }

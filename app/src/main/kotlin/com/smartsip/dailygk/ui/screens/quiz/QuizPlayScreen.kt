@@ -44,6 +44,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -234,7 +235,7 @@ private fun AnswerOption(text: String, isSelected: Boolean, isCorrect: Boolean, 
         else -> ""
     }
     Card(
-        modifier = Modifier.fillMaxWidth().clickable(enabled = !isAnswered, onClick = onClick),
+        modifier = Modifier.fillMaxWidth().testTag("answer_option").clickable(enabled = !isAnswered, onClick = onClick),
         colors = CardDefaults.cardColors(containerColor = containerColor),
         shape = RoundedCornerShape(12.dp),
     ) {

@@ -63,10 +63,13 @@ class MainActivity : ComponentActivity() {
                 // In-app language switch: wrap the context so stringResource() follows the user's
                 // chosen language immediately, independent of the device locale, with no restart.
                 val base = LocalContext.current
+                // IMPORTANT: this must stay a ContextWrapper around the Activity. A bare
+                // createConfigurationContext() result is not an Activity, which crashed Settings
+                // (no ActivityResultRegistryOwner, dialogs without a window token, startActivity without NEW_TASK).
                 val localized = remember(state.language, base) {
                     val config = Configuration(base.resources.configuration)
                     config.setLocale(Locale.forLanguageTag(state.language.code))
-                    base.createConfigurationContext(config)
+                    LocalizedActivityContext(base, base.createConfigurationContext(config).resources)
                 }
                 val baseDensity = LocalDensity.current
                 LaunchedEffect(state.onboardingComplete) {
@@ -74,6 +77,7 @@ class MainActivity : ComponentActivity() {
                 }
                 CompositionLocalProvider(
                     LocalContext provides localized,
+                    androidx.activity.compose.LocalActivityResultRegistryOwner provides this@MainActivity,
                     LocalConfiguration provides localized.resources.configuration,
                     // User font-size setting scales text only (spec: adjustable font sizes).
                     LocalDensity provides Density(baseDensity.density, baseDensity.fontScale * state.fontScale.multiplier),
@@ -88,6 +92,12 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+}
+
+/** Activity-aware context whose resources follow the in-app language. */
+internal class LocalizedActivityContext(base: android.content.Context, private val localizedResources: android.content.res.Resources) :
+    android.content.ContextWrapper(base) {
+    override fun getResources(): android.content.res.Resources = localizedResources
 }
 
 private data class BootstrapState(val themeMode: AppThemeMode, val onboardingComplete: Boolean, val language: Language, val fontScale: FontScale)

@@ -19,6 +19,7 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import androidx.compose.ui.unit.dp
+import androidx.glance.layout.size
 import androidx.compose.ui.graphics.Color
 import com.smartsip.dailygk.MainActivity
 import com.smartsip.dailygk.R
@@ -45,6 +46,11 @@ class DailyFactWidget : GlanceAppWidget() {
                     .padding(16.dp)
                     .clickable(actionStartActivity<MainActivity>()),
             ) {
+                androidx.glance.Image(
+                    provider = androidx.glance.ImageProvider(R.drawable.ic_logo_symbol),
+                    contentDescription = null,
+                    modifier = androidx.glance.GlanceModifier.size(28.dp),
+                )
                 Text(
                     text = loc.getString(R.string.widget_label),
                     style = TextStyle(color = ColorProvider(Color(0xFFF59E0B)), fontWeight = FontWeight.Bold),
