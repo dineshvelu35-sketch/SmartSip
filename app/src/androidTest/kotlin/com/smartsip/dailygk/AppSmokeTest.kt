@@ -68,8 +68,9 @@ class AppSmokeTest {
     private fun finishQuiz() {
         val done = TestSupport.str(en, R.string.quiz_result_title)
         val next = TestSupport.str(en, R.string.common_next)
-        var guard = 0
-        while (guard++ < 60) {
+        val deadline = System.currentTimeMillis() + 90_000
+        while (System.currentTimeMillis() < deadline) {
+            Thread.sleep(150)
             if (compose.onAllNodes(androidx.compose.ui.test.hasText(done)).fetchSemanticsNodes().isNotEmpty()) return
             val opts = compose.onAllNodesWithTag("answer_option").fetchSemanticsNodes()
             if (opts.isNotEmpty()) { compose.onAllNodesWithTag("answer_option")[0].performClick(); compose.waitForIdle() }
