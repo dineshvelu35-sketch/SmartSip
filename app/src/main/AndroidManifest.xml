@@ -15,7 +15,6 @@
     <!-- Used only if the user turns on exact daily-notification timing; WorkManager is the
          default, battery-friendly path. See notifications/ package. -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
-    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
 
     <application
         android:name=".SmartSipApplication"
