@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  SmartSip mark: a rising sun (knowledge/morning) above an open book (learning),
+  reduced to two simple shapes so it stays crisp at launcher-icon sizes.
+  Used, at different scales, as the launcher foreground, splash logo and widget mark.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- sun disc -->
+    <path
+        android:fillColor="#F59E0B"
+        android:pathData="M54,20 m-10,0 a10,10 0 1,1 20,0 a10,10 0 1,1 -20,0 Z" />
+
+    <!-- sun rays -->
+    <path
+        android:strokeColor="#F59E0B"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round"
+        android:pathData="M54,17 L54,10 M63.2,20.8 L68.1,15.9 M44.8,20.8 L39.9,15.9 M66.6,26.6 L73.3,24.8 M41.4,26.6 L34.7,24.8" />
+
+    <!-- open book -->
+    <path
+        android:fillColor="#F8FAFC"
+        android:pathData="M54,56 L54,80 L16,86 L16,52 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,56 L54,80 L92,86 L92,52 Z" />
+    <!-- spine -->
+    <path
+        android:strokeColor="#312E81"
+        android:strokeWidth="2"
+        android:pathData="M54,55 L54,81" />
+    <!-- page lines for a little texture, kept subtle -->
+    <path
+        android:strokeColor="#CBD5E1"
+        android:strokeWidth="1.2"
+        android:strokeLineCap="round"
+        android:pathData="M22,58 L48,63 M22,66 L48,71 M60,63 L86,58 M60,71 L86,66" />
+</vector>

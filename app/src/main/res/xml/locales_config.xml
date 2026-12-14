@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 13+ per-app language picker uses this list; SmartSip also offers its own
+     in-app language switcher (Settings > General > Language) that works back to API 26. -->
+<locale-config xmlns:android="http://schemas.android.com/apk/res/android">
+    <locale android:name="en" />
+    <locale android:name="ta" />
+    <locale android:name="te" />
+    <locale android:name="hi" />
+</locale-config>

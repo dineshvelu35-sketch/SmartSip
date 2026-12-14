@@ -1,0 +1,185 @@
+package com.smartsip.dailygk.data.local.dao
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import com.smartsip.dailygk.data.local.entity.CategoryEntity
+import com.smartsip.dailygk.data.local.entity.FactEntity
+import com.smartsip.dailygk.data.local.entity.HistoricalEventEntity
+import com.smartsip.dailygk.data.local.entity.MockTestDefinitionEntity
+import com.smartsip.dailygk.data.local.entity.MockTestQuestionCrossRef
+import com.smartsip.dailygk.data.local.entity.QuestionEntity
+import com.smartsip.dailygk.data.local.entity.WordOfDayEntity
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface CategoryDao {
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(categories: List<CategoryEntity>)
+
+    @Query("SELECT * FROM categories ORDER BY orderIndex ASC")
+    fun observeAll(): Flow<List<CategoryEntity>>
+
+    @Query("SELECT * FROM categories WHERE id = :id")
+    suspend fun getById(id: String): CategoryEntity?
+
+    @Query("SELECT COUNT(*) FROM categories")
+    suspend fun count(): Int
+}
+
+@Dao
+interface FactDao {
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(facts: List<FactEntity>)
+
+    @Query("SELECT * FROM facts WHERE isDailyFact = 1 AND dayOfYear = :dayOfYear LIMIT 1")
+    suspend fun getDailyFactForDay(dayOfYear: Int): FactEntity?
+
+    @Query("SELECT * FROM facts WHERE isDailyFact = 1 ORDER BY dayOfYear ASC")
+    fun observeAllDailyFacts(): Flow<List<FactEntity>>
+
+    @Query("SELECT * FROM facts WHERE categoryId = :categoryId ORDER BY id ASC")
+    fun observeByCategory(categoryId: String): Flow<List<FactEntity>>
+
+    @Query("SELECT * FROM facts ORDER BY RANDOM() LIMIT 1")
+    suspend fun getRandomFact(): FactEntity?
+
+    @Query(
+        """SELECT * FROM facts
+           WHERE (:lang = 'en')
+              OR (:lang = 'ta' AND textTa IS NOT NULL)
+              OR (:lang = 'te' AND textTe IS NOT NULL)
+              OR (:lang = 'hi' AND textHi IS NOT NULL)
+           ORDER BY RANDOM() LIMIT 1"""
+    )
+    suspend fun getRandomFactAvailableIn(lang: String): FactEntity?
+
+    @Query("SELECT COUNT(*) FROM facts")
+    suspend fun count(): Int
+
+    @Query(
+        """SELECT * FROM facts WHERE
+           textEn LIKE '%' || :query || '%' OR explanationEn LIKE '%' || :query || '%'
+           OR textTa LIKE '%' || :query || '%' OR textTe LIKE '%' || :query || '%'
+           OR textHi LIKE '%' || :query || '%'
+           LIMIT 50"""
+    )
+    suspend fun search(query: String): List<FactEntity>
+}
+
+@Dao
+interface QuestionDao {
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(questions: List<QuestionEntity>)
+
+    @Query("SELECT * FROM questions WHERE id = :id")
+    suspend fun getById(id: String): QuestionEntity?
+
+    @Query("SELECT * FROM questions WHERE id IN (:ids)")
+    suspend fun getByIds(ids: List<String>): List<QuestionEntity>
+
+    @Query(
+        """SELECT * FROM questions WHERE
+           (:lang = 'en')
+           OR (:lang = 'ta' AND questionTa IS NOT NULL)
+           OR (:lang = 'te' AND questionTe IS NOT NULL)
+           OR (:lang = 'hi' AND questionHi IS NOT NULL)"""
+    )
+    suspend fun getAllAvailableIn(lang: String): List<QuestionEntity>
+
+    @Query(
+        """SELECT * FROM questions WHERE categoryId = :categoryId AND (
+           (:lang = 'en')
+           OR (:lang = 'ta' AND questionTa IS NOT NULL)
+           OR (:lang = 'te' AND questionTe IS NOT NULL)
+           OR (:lang = 'hi' AND questionHi IS NOT NULL))"""
+    )
+    suspend fun getByCategoryAvailableIn(categoryId: String, lang: String): List<QuestionEntity>
+
+    @Query(
+        """SELECT * FROM questions WHERE type = :type AND (
+           (:lang = 'en')
+           OR (:lang = 'ta' AND questionTa IS NOT NULL)
+           OR (:lang = 'te' AND questionTe IS NOT NULL)
+           OR (:lang = 'hi' AND questionHi IS NOT NULL))"""
+    )
+    suspend fun getByTypeAvailableIn(type: String, lang: String): List<QuestionEntity>
+
+    @Query(
+        """SELECT * FROM questions WHERE difficulty = :difficulty AND (
+           (:lang = 'en')
+           OR (:lang = 'ta' AND questionTa IS NOT NULL)
+           OR (:lang = 'te' AND questionTe IS NOT NULL)
+           OR (:lang = 'hi' AND questionHi IS NOT NULL))"""
+    )
+    suspend fun getByDifficultyAvailableIn(difficulty: String, lang: String): List<QuestionEntity>
+
+    @Query("SELECT COUNT(*) FROM questions")
+    suspend fun count(): Int
+
+    @Query("SELECT COUNT(*) FROM questions WHERE questionTa IS NOT NULL")
+    suspend fun countTranslatedTamil(): Int
+
+    @Query("SELECT COUNT(*) FROM questions WHERE questionTe IS NOT NULL")
+    suspend fun countTranslatedTelugu(): Int
+
+    @Query("SELECT COUNT(*) FROM questions WHERE questionHi IS NOT NULL")
+    suspend fun countTranslatedHindi(): Int
+
+    @Query(
+        """SELECT * FROM questions WHERE
+           questionEn LIKE '%' || :query || '%'
+           OR questionTa LIKE '%' || :query || '%'
+           OR questionTe LIKE '%' || :query || '%'
+           OR questionHi LIKE '%' || :query || '%'
+           LIMIT 50"""
+    )
+    suspend fun search(query: String): List<QuestionEntity>
+}
+
+@Dao
+interface HistoricalEventDao {
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(events: List<HistoricalEventEntity>)
+
+    @Query("SELECT * FROM historical_events WHERE monthDay = :monthDay ORDER BY year ASC")
+    suspend fun getForMonthDay(monthDay: String): List<HistoricalEventEntity>
+
+    @Query("SELECT COUNT(*) FROM historical_events")
+    suspend fun count(): Int
+}
+
+@Dao
+interface WordOfDayDao {
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(words: List<WordOfDayEntity>)
+
+    @Query("SELECT * FROM word_of_day WHERE dayIndex = :dayIndex LIMIT 1")
+    suspend fun getForDayIndex(dayIndex: Int): WordOfDayEntity?
+
+    @Query("SELECT COUNT(*) FROM word_of_day")
+    suspend fun count(): Int
+}
+
+@Dao
+interface MockTestDao {
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertDefinitions(defs: List<MockTestDefinitionEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertCrossRefs(refs: List<MockTestQuestionCrossRef>)
+
+    @Query("SELECT * FROM mock_tests ORDER BY length ASC")
+    fun observeAll(): Flow<List<MockTestDefinitionEntity>>
+
+    @Query(
+        """SELECT q.* FROM questions q
+           INNER JOIN mock_test_questions x ON x.questionId = q.id
+           WHERE x.mockTestId = :mockTestId ORDER BY x.orderIndex ASC"""
+    )
+    suspend fun getQuestionsForTest(mockTestId: String): List<QuestionEntity>
+
+    @Query("SELECT COUNT(*) FROM mock_tests")
+    suspend fun count(): Int
+}

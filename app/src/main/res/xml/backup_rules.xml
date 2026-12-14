@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+   SmartSip stores everything locally (Room DB + DataStore prefs). We allow backup of both
+   so a user's XP/streaks/settings survive a device restore, matching the in-app
+   Backup & Restore feature which does the same thing manually via JSON export.
+-->
+<full-backup-content>
+    <include domain="database" path="." />
+    <include domain="sharedpref" path="." />
+    <include domain="file" path="datastore/" />
+    <exclude domain="database" path="smartsip_cache.db-wal" />
+    <exclude domain="database" path="smartsip_cache.db-shm" />
+</full-backup-content>

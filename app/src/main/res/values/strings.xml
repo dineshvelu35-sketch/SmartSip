@@ -1,0 +1,349 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SmartSip</string>
+    <string name="app_full_title">SmartSip – Daily GK &amp; Quiz</string>
+    <string name="app_tagline">A Sip of Knowledge Every Morning.</string>
+    <string name="app_tagline_footer">Learn Daily. Play Quizzes. Grow Smarter. Stay Offline.</string>
+
+    <!-- Bottom navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_quiz">Quiz</string>
+    <string name="nav_explore">Explore</string>
+    <string name="nav_saved">Saved</string>
+    <string name="nav_profile">Profile</string>
+
+    <!-- Common -->
+    <string name="common_ok">OK</string>
+    <string name="common_cancel">Cancel</string>
+    <string name="common_save">Save</string>
+    <string name="common_close">Close</string>
+    <string name="common_retry">Retry</string>
+    <string name="common_loading">Loading…</string>
+    <string name="common_error_generic">Something went wrong. Please try again.</string>
+    <string name="common_done">Done</string>
+    <string name="common_next">Next</string>
+    <string name="common_back">Back</string>
+    <string name="common_skip">Skip</string>
+    <string name="common_start">Start</string>
+    <string name="common_continue">Continue</string>
+    <string name="common_share">Share</string>
+    <string name="common_listen">Listen</string>
+    <string name="common_bookmark">Save</string>
+    <string name="common_bookmarked">Saved</string>
+    <string name="common_search_hint">Search facts, questions, categories…</string>
+    <string name="common_see_all">See all</string>
+    <string name="common_today">Today</string>
+    <string name="common_yesterday">Yesterday</string>
+    <string name="common_delete">Delete</string>
+    <string name="common_confirm">Confirm</string>
+    <string name="common_enabled">Enabled</string>
+    <string name="common_disabled">Disabled</string>
+    <string name="common_not_available_offline">This needs an internet connection, so it isn\'t available in SmartSip\'s fully offline mode.</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_title_1">Learn something new every morning</string>
+    <string name="onboarding_body_1">One interesting fact, delivered at 7 AM — no internet required.</string>
+    <string name="onboarding_title_2">Quiz yourself, your way</string>
+    <string name="onboarding_body_2">Daily quizzes, rapid fire, mock tests and more across 30 categories.</string>
+    <string name="onboarding_title_3">Grow smarter, track progress</string>
+    <string name="onboarding_body_3">Earn XP, keep your streak alive and revisit what you got wrong.</string>
+    <string name="onboarding_get_started">Get Started</string>
+
+    <!-- Language selection -->
+    <string name="language_select_title">Choose your language</string>
+    <string name="language_select_subtitle">You can change this anytime in Settings</string>
+    <string name="language_name_en">English</string>
+    <string name="language_name_ta">தமிழ் (Tamil)</string>
+    <string name="language_name_te">తెలుగు (Telugu)</string>
+    <string name="language_name_hi">हिन्दी (Hindi)</string>
+
+    <!-- Home dashboard -->
+    <string name="home_greeting_morning">Good Morning!</string>
+    <string name="home_greeting_afternoon">Good Afternoon!</string>
+    <string name="home_greeting_evening">Good Evening!</string>
+    <string name="home_subtitle">Ready for your daily sip of knowledge?</string>
+    <string name="home_streak_label">Day streak</string>
+    <string name="home_xp_label">XP</string>
+    <string name="home_level_label">Level %1$d – %2$s</string>
+    <string name="home_daily_gk_card_title">DID YOU KNOW?</string>
+    <string name="home_daily_quiz_cta">Daily Quiz Challenge</string>
+    <string name="home_start_quiz">Start Quiz</string>
+    <string name="home_continue_learning">Continue Learning</string>
+    <string name="home_popular_categories">Popular Categories</string>
+    <string name="home_brain_workout">Daily Brain Workout</string>
+    <string name="home_word_of_day">Word of the Day</string>
+    <string name="home_on_this_day">On This Day</string>
+    <string name="home_surprise_me">Surprise Me</string>
+    <string name="home_weekly_progress">Weekly Progress</string>
+
+    <!-- Daily GK -->
+    <string name="daily_gk_title">Daily GK</string>
+    <string name="daily_gk_category_label">Category: %1$s</string>
+    <string name="daily_gk_knowledge_calendar">Knowledge Calendar</string>
+
+    <!-- Categories / Explore -->
+    <string name="explore_title">Explore</string>
+    <string name="categories_title">Knowledge Categories</string>
+    <string name="category_progress_label">%1$d%% complete</string>
+    <string name="category_quiz_launch">Quiz this category</string>
+
+    <!-- Quiz modes -->
+    <string name="quiz_mode_selection_title">Choose a Quiz Mode</string>
+    <string name="quiz_mode_daily">Daily Quiz</string>
+    <string name="quiz_mode_daily_desc">10 questions, once a day</string>
+    <string name="quiz_mode_quick">Quick Quiz</string>
+    <string name="quiz_mode_quick_desc">5 random questions</string>
+    <string name="quiz_mode_topic">Topic Quiz</string>
+    <string name="quiz_mode_topic_desc">Pick a category to practice</string>
+    <string name="quiz_mode_rapid_fire">Rapid Fire</string>
+    <string name="quiz_mode_rapid_fire_desc">Beat the countdown timer</string>
+    <string name="quiz_mode_true_false">True or False</string>
+    <string name="quiz_mode_true_false_desc">Is the statement correct?</string>
+    <string name="quiz_mode_picture">Picture Quiz</string>
+    <string name="quiz_mode_picture_desc">Flags, symbols and more</string>
+    <string name="quiz_mode_survival">Survival Mode</string>
+    <string name="quiz_mode_survival_desc">Three strikes and you\'re out</string>
+    <string name="quiz_mode_mixed">Mixed Challenge</string>
+    <string name="quiz_mode_mixed_desc">Questions from every category</string>
+    <string name="quiz_mode_mock">Mock Test</string>
+    <string name="quiz_mode_mock_desc">Exam-style: 25, 50 or 100 questions</string>
+    <string name="quiz_mode_practice">Practice Mode</string>
+    <string name="quiz_mode_practice_desc">No timer, no pressure</string>
+    <string name="quiz_mode_two_player">Two-Player Battle</string>
+    <string name="quiz_mode_two_player_desc">Pass the phone, compete locally</string>
+    <string name="quiz_mode_weekly">Weekly Challenge</string>
+    <string name="quiz_mode_weekly_desc">New challenge every week</string>
+
+    <string name="difficulty_title">Choose Difficulty</string>
+    <string name="difficulty_easy">Easy</string>
+    <string name="difficulty_medium">Medium</string>
+    <string name="difficulty_hard">Hard</string>
+    <string name="difficulty_mixed">Mixed</string>
+
+    <string name="mock_test_length_title">Choose Test Length</string>
+    <string name="mock_test_length_25">25 Questions</string>
+    <string name="mock_test_length_50">50 Questions</string>
+    <string name="mock_test_length_100">100 Questions</string>
+
+    <!-- Quiz play -->
+    <string name="quiz_question_counter">Question %1$d of %2$d</string>
+    <string name="quiz_time_left">%1$ds</string>
+    <string name="quiz_pause">Pause</string>
+    <string name="quiz_resume">Resume</string>
+    <string name="quiz_paused_title">Paused</string>
+    <string name="quiz_submit">Submit</string>
+    <string name="quiz_skip">Skip</string>
+    <string name="quiz_true">True</string>
+    <string name="quiz_false">False</string>
+    <string name="quiz_lives_left">%1$d lives left</string>
+    <string name="quiz_exit_confirm_title">Quit this quiz?</string>
+    <string name="quiz_exit_confirm_body">Your progress in this session will be lost.</string>
+    <string name="quiz_resume_available_title">Resume unfinished quiz?</string>
+    <string name="quiz_resume_available_body">You have a quiz in progress. Continue where you left off?</string>
+    <string name="quiz_start_fresh">Start Fresh</string>
+
+    <!-- Quiz results -->
+    <string name="quiz_result_title">Quiz Complete!</string>
+    <string name="quiz_result_score">Score</string>
+    <string name="quiz_result_accuracy">Accuracy</string>
+    <string name="quiz_result_time_taken">Time Taken</string>
+    <string name="quiz_result_correct">Correct</string>
+    <string name="quiz_result_incorrect">Incorrect</string>
+    <string name="quiz_result_review_answers">Review Answers</string>
+    <string name="quiz_result_retry_incorrect">Retry Incorrect</string>
+    <string name="quiz_result_share">Share Result</string>
+    <string name="quiz_result_new_high_score">New personal best!</string>
+    <string name="quiz_result_xp_earned">+%1$d XP</string>
+    <string name="answer_review_title">Answer Review</string>
+    <string name="answer_your_answer">Your answer</string>
+    <string name="answer_correct_answer">Correct answer</string>
+    <string name="answer_explanation">Explanation</string>
+
+    <!-- Flashcards -->
+    <string name="flashcard_title">Flashcards</string>
+    <string name="flashcard_tap_hint">Tap to flip</string>
+    <string name="flashcard_mark_easy">Easy</string>
+    <string name="flashcard_mark_difficult">Difficult</string>
+    <string name="flashcard_mark_mastered">Mastered</string>
+
+    <!-- Gamification -->
+    <string name="level_1_name">Beginner</string>
+    <string name="level_2_name">Curious Learner</string>
+    <string name="level_3_name">Knowledge Seeker</string>
+    <string name="level_4_name">Explorer</string>
+    <string name="level_5_name">Brain Master</string>
+    <string name="level_6_name">GK Champion</string>
+    <string name="level_7_name">Knowledge Legend</string>
+
+    <string name="achievement_first_sip_name">First Sip</string>
+    <string name="achievement_first_sip_desc">Read your very first Daily GK fact</string>
+    <string name="achievement_early_bird_name">Early Bird</string>
+    <string name="achievement_early_bird_desc">Open SmartSip before 8 AM</string>
+    <string name="achievement_quiz_starter_name">Quiz Starter</string>
+    <string name="achievement_quiz_starter_desc">Complete your first quiz</string>
+    <string name="achievement_knowledge_explorer_name">Knowledge Explorer</string>
+    <string name="achievement_knowledge_explorer_desc">Try every quiz category at least once</string>
+    <string name="achievement_streak_7_name">Seven-Day Streak</string>
+    <string name="achievement_streak_7_desc">Learn for 7 days in a row</string>
+    <string name="achievement_streak_30_name">Thirty-Day Streak</string>
+    <string name="achievement_streak_30_desc">Learn for 30 days in a row</string>
+    <string name="achievement_streak_100_name">Hundred-Day Streak</string>
+    <string name="achievement_streak_100_desc">Learn for 100 days in a row</string>
+    <string name="achievement_science_expert_name">Science Expert</string>
+    <string name="achievement_science_expert_desc">Score 90%% or higher in Science category quizzes</string>
+    <string name="achievement_history_master_name">History Master</string>
+    <string name="achievement_history_master_desc">Score 90%% or higher in History category quizzes</string>
+    <string name="achievement_geography_champion_name">Geography Champion</string>
+    <string name="achievement_geography_champion_desc">Score 90%% or higher in Geography category quizzes</string>
+    <string name="achievement_space_explorer_name">Space Explorer</string>
+    <string name="achievement_space_explorer_desc">Score 90%% or higher in Space and Astronomy quizzes</string>
+    <string name="achievement_perfect_scorer_name">Perfect Scorer</string>
+    <string name="achievement_perfect_scorer_desc">Get a perfect score in any quiz</string>
+    <string name="achievement_rapid_fire_champion_name">Rapid Fire Champion</string>
+    <string name="achievement_rapid_fire_champion_desc">Finish a Rapid Fire round with 100%% accuracy</string>
+    <string name="achievement_thousand_questions_name">1,000 Questions Completed</string>
+    <string name="achievement_thousand_questions_desc">Answer 1,000 questions in total</string>
+    <string name="achievement_smartsip_legend_name">SmartSip Legend</string>
+    <string name="achievement_smartsip_legend_desc">Reach Level 7 – Knowledge Legend</string>
+
+    <!-- Revision -->
+    <string name="my_mistakes_title">My Mistakes</string>
+    <string name="revision_due_today">Due for revision today</string>
+    <string name="revision_mastered">Mastered</string>
+    <string name="revision_upcoming">Upcoming revisions</string>
+    <string name="revision_weak_categories">Weak categories</string>
+    <string name="revision_empty_state">Nothing to revise right now — nice work!</string>
+
+    <!-- Calendar / On this day -->
+    <string name="knowledge_calendar_title">Knowledge Calendar</string>
+    <string name="on_this_day_title">On This Day</string>
+
+    <!-- Search -->
+    <string name="search_title">Search</string>
+    <string name="search_recent">Recent searches</string>
+    <string name="search_clear_history">Clear search history</string>
+    <string name="search_no_results">No results found</string>
+
+    <!-- Analytics -->
+    <string name="analytics_title">Performance Analytics</string>
+    <string name="analytics_facts_read">Facts Read</string>
+    <string name="analytics_quizzes_completed">Quizzes Completed</string>
+    <string name="analytics_questions_attempted">Questions Attempted</string>
+    <string name="analytics_overall_accuracy">Overall Accuracy</string>
+    <string name="analytics_strongest_category">Strongest Category</string>
+    <string name="analytics_weakest_category">Weakest Category</string>
+    <string name="analytics_weekly">This Week</string>
+    <string name="analytics_monthly">This Month</string>
+
+    <!-- Brain workout / Fact or Myth / One-Minute / Word of day / Passport -->
+    <string name="brain_workout_title">Daily Brain Workout</string>
+    <string name="brain_workout_complete">Workout complete!</string>
+    <string name="fact_or_myth_title">Fact or Myth?</string>
+    <string name="fact_or_myth_fact">Fact</string>
+    <string name="fact_or_myth_myth">Myth</string>
+    <string name="one_minute_title">One-Minute Learning</string>
+    <string name="word_of_day_title">Word of the Day</string>
+    <string name="word_of_day_pronunciation">Pronunciation</string>
+    <string name="word_of_day_example">Example</string>
+    <string name="knowledge_passport_title">Knowledge Passport</string>
+    <string name="knowledge_passport_stamps_earned">%1$d of %2$d stamps earned</string>
+    <string name="personal_best_title">Personal Best</string>
+    <string name="personal_best_highest_score">Highest Score</string>
+    <string name="personal_best_fastest">Fastest Completion</string>
+    <string name="personal_best_accuracy">Best Accuracy</string>
+    <string name="personal_best_streak">Longest Streak</string>
+
+    <!-- Profile -->
+    <string name="profile_title">Profile</string>
+    <string name="profile_edit_name">Edit display name</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_section_general">General</string>
+    <string name="settings_section_appearance">Appearance</string>
+    <string name="settings_section_notifications">Notifications</string>
+    <string name="settings_section_audio">Audio &amp; Feedback</string>
+    <string name="settings_section_data">Data Management</string>
+    <string name="settings_section_about">About</string>
+
+    <string name="settings_language">Language</string>
+    <string name="settings_display_name">Display name</string>
+    <string name="settings_bilingual_learning">Bilingual learning</string>
+    <string name="settings_bilingual_learning_desc">Show English alongside your selected language</string>
+    <string name="settings_font_size">Font size</string>
+
+    <string name="settings_appearance_title">Appearance</string>
+    <string name="settings_theme_light">Light Mode</string>
+    <string name="settings_theme_light_desc">Default — always light, even if your device is in Dark Mode</string>
+    <string name="settings_theme_dark">Dark Mode</string>
+    <string name="settings_theme_dark_desc">Always dark, even if your device is in Light Mode</string>
+    <string name="settings_theme_system">Follow System</string>
+    <string name="settings_theme_system_desc">Match your device\'s theme</string>
+    <string name="settings_reduce_animations">Reduce animations</string>
+
+    <string name="settings_daily_notifications">Daily GK notification</string>
+    <string name="settings_notification_time">Notification time</string>
+    <string name="settings_quiz_reminder">Quiz reminder</string>
+    <string name="settings_weekly_challenge_reminder">Weekly challenge reminder</string>
+    <string name="settings_test_notification">Send test notification</string>
+
+    <string name="settings_tts">Text-to-speech</string>
+    <string name="settings_reading_speed">Reading speed</string>
+    <string name="settings_quiz_sound_effects">Quiz sound effects</string>
+    <string name="settings_vibration">Vibration</string>
+
+    <string name="settings_export_backup">Export backup</string>
+    <string name="settings_restore_backup">Restore backup</string>
+    <string name="settings_import_content_pack">Import content pack</string>
+    <string name="settings_clear_search_history">Clear search history</string>
+    <string name="settings_reset_progress">Reset learning progress</string>
+    <string name="settings_reset_progress_confirm">This permanently deletes your XP, streaks, quiz history and achievements on this device. This can\'t be undone. Continue?</string>
+
+    <string name="settings_app_version">App version</string>
+    <string name="settings_about_app">About SmartSip</string>
+    <string name="settings_privacy_policy">Privacy policy</string>
+    <string name="settings_content_references">Content references</string>
+    <string name="settings_share_app">Share SmartSip</string>
+    <string name="settings_rate_app">Rate SmartSip</string>
+    <string name="settings_help_support">Help &amp; support</string>
+
+    <string name="about_app_body">SmartSip is an independent, education-focused general knowledge app. It works 100%% offline, has no ads in this version, and does not require an account. It is not affiliated with UPSC, SSC, TNPSC, APPSC, any government examination authority, or any school or college board.</string>
+    <string name="privacy_policy_title">Privacy Policy</string>
+    <string name="exam_disclaimer">SmartSip is an independent educational app and is not affiliated with any government examination authority. Content is offline and date-labelled; it is not live current affairs.</string>
+
+    <!-- Notifications -->
+    <string name="notification_channel_daily_name">Daily GK</string>
+    <string name="notification_channel_daily_desc">Your daily general-knowledge fact, every morning</string>
+    <string name="notification_channel_other_name">Reminders</string>
+    <string name="notification_channel_other_desc">Quiz streak and weekly challenge reminders</string>
+    <string name="notification_daily_title">SmartSip – Good Morning!</string>
+    <string name="notification_daily_body">Your daily sip of knowledge is ready. Did you know? %1$s</string>
+    <string name="notification_daily_fallback_body">Your daily sip of knowledge is ready. Tap to explore today\'s GK!</string>
+    <string name="notification_test_title">Test notification</string>
+    <string name="notification_test_body">If you can see this, daily notifications are working.</string>
+    <string name="notification_streak_risk_title">Don\'t lose your streak!</string>
+    <string name="notification_streak_risk_body">You haven\'t learned today yet. A quick quiz keeps your %1$d-day streak alive.</string>
+
+    <!-- Widget -->
+    <string name="widget_label">SmartSip Daily Fact</string>
+    <string name="widget_description">Shows today\'s GK fact on your home screen</string>
+    <string name="widget_open_app">Open SmartSip</string>
+
+    <!-- Permissions -->
+    <string name="permission_notifications_rationale">Allow notifications so SmartSip can remind you about your daily fact at 7 AM.</string>
+    <string name="permission_exact_alarm_rationale">For the most precise daily reminder time, allow SmartSip to schedule exact alarms. Without this, your reminder may arrive a little early or late, depending on your device.</string>
+    <string name="permission_battery_optimization_hint">Some phone makers delay notifications unless battery optimization is disabled for SmartSip.</string>
+
+    <!-- Backup -->
+    <string name="backup_export_success">Backup saved.</string>
+    <string name="backup_export_failure">Couldn\'t create the backup file.</string>
+    <string name="backup_restore_confirm_title">Restore this backup?</string>
+    <string name="backup_restore_confirm_body">This replaces your current progress with the data in the backup file.</string>
+    <string name="backup_restore_success">Backup restored.</string>
+    <string name="backup_restore_failure">That file doesn\'t look like a valid SmartSip backup.</string>
+    <string name="content_pack_import_success">Added %1$d new items.</string>
+    <string name="content_pack_import_failure">Couldn\'t import that content pack.</string>
+
+    <!-- Translation review flag (shown subtly in Settings > About for transparency) -->
+    <string name="translation_review_notice">Tamil, Telugu and Hindi text in this build is machine-assisted and is pending native-speaker review before a public release. Switch languages in Settings at any time.</string>
+</resources>

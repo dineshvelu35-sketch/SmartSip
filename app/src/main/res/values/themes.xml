@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+
+    <!--
+      Splash theme. Compose takes over immediately after; everything real (the actual
+      Light/Dark/System choice from DataStore) is applied in SmartSipTheme (see
+      ui/theme/Theme.kt). This XML theme only controls the system splash screen itself
+      and the one frame before Compose draws, so it is intentionally static and always
+      "light" to avoid a flash of the wrong theme while prefs are still loading.
+    -->
+    <style name="Theme.SmartSip.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/primary_indigo</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="windowSplashScreenIconBackgroundColor">@color/primary_indigo</item>
+        <item name="postSplashScreenTheme">@style/Theme.SmartSip</item>
+    </style>
+
+    <style name="Theme.SmartSip" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/light_background</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLayoutInDisplayCutoutMode" tools:targetApi="27">shortEdges</item>
+        <!-- CRITICAL per spec section 17: never let the OS invert/force-dark our colours.
+             We do our own explicit Light/Dark via Compose; the platform must stay out of it. -->
+        <item name="android:forceDarkAllowed" tools:targetApi="29">false</item>
+        <item name="android:windowIsTranslucent">false</item>
+    </style>
+
+</resources>

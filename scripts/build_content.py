@@ -1,0 +1,232 @@
+#!/usr/bin/env python3
+"""
+build_content.py
+=================
+Merges the hand-authored staging files in content_src/*.json into the final,
+flat-array JSON files that DatabaseSeeder.importJsonFile() expects under
+app/src/main/assets/content/. Also programmatically generates mock_tests.json
+by sampling from the merged question pool (rather than hand-curating question
+IDs, which would be error-prone).
+
+Run with: python3 -I scripts/build_content.py
+(The -I flag is recommended since this reads files from a fresh checkout.)
+
+This script is intentionally dependency-free (stdlib only) so it can run
+anywhere, including inside GitHub Actions CI as a pre-build content-integrity
+gate before Gradle even starts.
+
+Exit code is non-zero if any validation check fails, so CI can fail fast on a
+broken content pack rather than shipping a broken APK.
+"""
+from __future__ import annotations
+
+import json
+import random
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SRC = ROOT / "content_src"
+ASSETS = ROOT / "app" / "src" / "main" / "assets" / "content"
+
+VALID_DIFFICULTIES = {"EASY", "MEDIUM", "HARD"}
+VALID_QUESTION_TYPES = {"STANDARD_MCQ", "TRUE_FALSE", "PICTURE_MCQ", "RAPID_FIRE"}
+MONTH_DAY_RE = re.compile(r"^\d{2}-\d{2}$")
+
+errors: list[str] = []
+warnings: list[str] = []
+
+
+def fail(msg: str) -> None:
+    errors.append(msg)
+
+
+def warn(msg: str) -> None:
+    warnings.append(msg)
+
+
+def load_json(path: Path):
+    with path.open(encoding="utf-8") as f:
+        return json.load(f)
+
+
+def main() -> int:
+    ASSETS.mkdir(parents=True, exist_ok=True)
+
+    # ---- 1. Categories (already final-shaped; just validate + pass through) ----
+    categories_path = ASSETS / "categories.json"
+    categories = load_json(categories_path)
+    category_ids = {c["id"] for c in categories}
+    if len(category_ids) != len(categories):
+        fail("categories.json contains duplicate category ids")
+    if len(categories) != 30:
+        warn(f"Expected 30 categories (spec section 8), found {len(categories)}")
+
+    # ---- 2. Merge facts + questions from all content_src/batch*.json ----
+    batch_files = sorted(SRC.glob("batch*.json"))
+    if not batch_files:
+        fail("No content_src/batch*.json files found")
+
+    all_facts: list[dict] = []
+    all_questions: list[dict] = []
+    seen_ids: set[str] = set()
+
+    for bf in batch_files:
+        data = load_json(bf)
+        for fact in data.get("facts", []):
+            if fact["id"] in seen_ids:
+                fail(f"Duplicate id '{fact['id']}' (fact, in {bf.name})")
+            seen_ids.add(fact["id"])
+            if fact["categoryId"] not in category_ids:
+                fail(f"Fact '{fact['id']}' references unknown categoryId '{fact['categoryId']}'")
+            if not fact.get("textEn", "").strip():
+                fail(f"Fact '{fact['id']}' has blank textEn")
+            if fact.get("difficulty", "EASY") not in VALID_DIFFICULTIES:
+                fail(f"Fact '{fact['id']}' has invalid difficulty '{fact.get('difficulty')}'")
+            all_facts.append(fact)
+
+        for q in data.get("questions", []):
+            if q["id"] in seen_ids:
+                fail(f"Duplicate id '{q['id']}' (question, in {bf.name})")
+            seen_ids.add(q["id"])
+            if q["categoryId"] not in category_ids:
+                fail(f"Question '{q['id']}' references unknown categoryId '{q['categoryId']}'")
+            qtype = q.get("type", "STANDARD_MCQ")
+            if qtype not in VALID_QUESTION_TYPES:
+                fail(f"Question '{q['id']}' has invalid type '{qtype}'")
+            if q.get("difficulty", "EASY") not in VALID_DIFFICULTIES:
+                fail(f"Question '{q['id']}' has invalid difficulty '{q.get('difficulty')}'")
+            idx = q.get("correctOptionIndex")
+            if not isinstance(idx, int) or not (0 <= idx <= 3):
+                fail(f"Question '{q['id']}' has out-of-range correctOptionIndex {idx}")
+            if not q.get("questionEn", "").strip():
+                fail(f"Question '{q['id']}' has blank questionEn")
+            if qtype == "TRUE_FALSE":
+                if idx not in (0, 1):
+                    fail(f"TRUE_FALSE question '{q['id']}' correctOptionIndex must be 0 or 1, got {idx}")
+            else:
+                for opt in ("optionAEn", "optionBEn", "optionCEn", "optionDEn"):
+                    if not q.get(opt, "").strip():
+                        fail(f"Question '{q['id']}' has blank {opt}")
+            if qtype == "PICTURE_MCQ" and not q.get("imageAssetName", "").strip():
+                fail(f"PICTURE_MCQ question '{q['id']}' has no imageAssetName")
+            all_questions.append(q)
+
+    # ---- 3. Historical events ----
+    he_path = SRC / "historical_events.json"
+    all_events: list[dict] = []
+    if he_path.exists():
+        he_data = load_json(he_path)
+        for ev in he_data.get("historicalEvents", []):
+            if ev["id"] in seen_ids:
+                fail(f"Duplicate id '{ev['id']}' (historical event)")
+            seen_ids.add(ev["id"])
+            if not MONTH_DAY_RE.match(ev.get("monthDay", "")):
+                fail(f"Historical event '{ev['id']}' has invalid monthDay '{ev.get('monthDay')}' (expected MM-dd)")
+            if ev.get("category") and ev["category"] not in category_ids:
+                fail(f"Historical event '{ev['id']}' references unknown category '{ev['category']}'")
+            if not ev.get("titleEn", "").strip() or not ev.get("descriptionEn", "").strip():
+                fail(f"Historical event '{ev['id']}' has blank titleEn/descriptionEn")
+            all_events.append(ev)
+    else:
+        warn("content_src/historical_events.json not found; skipping")
+
+    # ---- 4. Word of the Day ----
+    wod_path = SRC / "word_of_day.json"
+    all_words: list[dict] = []
+    if wod_path.exists():
+        wod_data = load_json(wod_path)
+        for w in wod_data:
+            if w["id"] in seen_ids:
+                fail(f"Duplicate id '{w['id']}' (word of day)")
+            seen_ids.add(w["id"])
+            if not w.get("wordEn", "").strip() or not w.get("meaningEn", "").strip():
+                fail(f"Word of day '{w['id']}' has blank wordEn/meaningEn")
+            all_words.append(w)
+    else:
+        warn("content_src/word_of_day.json not found; skipping")
+
+    if errors:
+        print("VALIDATION FAILED before mock-test generation:")
+        for e in errors:
+            print("  -", e)
+        return 1
+
+    # ---- 5. Generate mock_tests.json by sampling the question pool ----
+    # Mock tests draw only from STANDARD_MCQ and TRUE_FALSE questions (the
+    # "traditional quiz" formats); RAPID_FIRE and PICTURE_MCQ stay exclusive
+    # to their own dedicated quiz modes per spec section 7.
+    mock_pool = [q for q in all_questions if q.get("type", "STANDARD_MCQ") in ("STANDARD_MCQ", "TRUE_FALSE")]
+    rng = random.Random(42)  # deterministic across rebuilds
+    NUM_MOCK_TESTS = 20
+    TEST_LENGTH = 10
+    mock_tests = []
+    if len(mock_pool) < TEST_LENGTH:
+        warn(f"Only {len(mock_pool)} eligible questions for mock tests; reducing test length")
+    length = min(TEST_LENGTH, len(mock_pool)) if mock_pool else 0
+    difficulty_cycle = ["EASY", "MEDIUM", "HARD", "MIXED"]
+    for i in range(1, NUM_MOCK_TESTS + 1):
+        if length == 0:
+            break
+        sampled = rng.sample(mock_pool, length)
+        mock_tests.append({
+            "id": f"mock_test_{i:02d}",
+            "titleEn": f"Mock Test {i}",
+            "length": length,
+            "difficulty": difficulty_cycle[(i - 1) % len(difficulty_cycle)],
+            "questionIds": [q["id"] for q in sampled],
+        })
+
+    # ---- 6. Write final flat-array asset files ----
+    def write_array(name: str, items: list[dict]) -> None:
+        out_path = ASSETS / name
+        with out_path.open("w", encoding="utf-8") as f:
+            json.dump(items, f, ensure_ascii=False, indent=None, separators=(",", ":"))
+        print(f"wrote {out_path.relative_to(ROOT)} ({len(items)} items)")
+
+    write_array("facts.json", all_facts)
+    write_array("questions.json", all_questions)
+    write_array("historical_events.json", all_events)
+    write_array("word_of_day.json", all_words)
+    write_array("mock_tests.json", mock_tests)
+
+    # ---- 7. Summary report ----
+    def lang_coverage(items: list[dict], base_field: str) -> dict:
+        total = len(items)
+        cov = {}
+        for lang, field in (("ta", f"{base_field}Ta"), ("te", f"{base_field}Te"), ("hi", f"{base_field}Hi")):
+            present = sum(1 for it in items if (it.get(field) or "").strip())
+            cov[lang] = f"{present}/{total}"
+        return cov
+
+    print("\n=== CONTENT BUILD SUMMARY ===")
+    print(f"Categories           : {len(categories)}")
+    print(f"Daily/extra facts    : {len(all_facts)}  (translation coverage: {lang_coverage(all_facts, 'text')})")
+    print(f"Questions (total)    : {len(all_questions)}  (translation coverage: {lang_coverage(all_questions, 'question')})")
+    by_type: dict[str, int] = {}
+    for q in all_questions:
+        t = q.get("type", "STANDARD_MCQ")
+        by_type[t] = by_type.get(t, 0) + 1
+    for t, c in sorted(by_type.items()):
+        print(f"   - {t:14s}: {c}")
+    print(f"Historical events    : {len(all_events)}")
+    print(f"Word of the Day      : {len(all_words)}")
+    print(f"Mock tests generated : {len(mock_tests)} x {length} questions each")
+    cats_with_q = {q["categoryId"] for q in all_questions}
+    missing_cat_q = category_ids - cats_with_q
+    if missing_cat_q:
+        warn(f"Categories with zero questions: {sorted(missing_cat_q)}")
+    print(f"Categories with >=1 question: {len(cats_with_q)}/{len(category_ids)}")
+
+    if warnings:
+        print("\nWarnings:")
+        for w in warnings:
+            print("  -", w)
+
+    print("\nAll content-pack validation checks passed.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

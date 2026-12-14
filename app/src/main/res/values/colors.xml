@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Brand palette (spec section 16) -->
+    <color name="primary_indigo">#312E81</color>
+    <color name="secondary_purple">#6366F1</color>
+    <color name="accent_amber">#F59E0B</color>
+    <color name="success_green">#10B981</color>
+    <color name="error_red">#EF4444</color>
+
+    <color name="light_background">#F8FAFC</color>
+    <color name="light_card">#FFFFFF</color>
+    <color name="primary_light_text">#0F172A</color>
+    <color name="secondary_light_text">#64748B</color>
+
+    <color name="dark_background">#0F172A</color>
+    <color name="dark_card">#1E293B</color>
+    <color name="primary_dark_text">#F8FAFC</color>
+    <color name="secondary_dark_text">#CBD5E1</color>
+
+    <color name="white">#FFFFFF</color>
+    <color name="black">#000000</color>
+    <color name="transparent">#00000000</color>
+</resources>
