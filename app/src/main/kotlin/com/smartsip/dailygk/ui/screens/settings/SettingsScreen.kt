@@ -23,7 +23,6 @@ import androidx.compose.material3.Divider
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
@@ -270,7 +269,7 @@ private fun SectionHeader(text: String) {
 
 @Composable
 private fun ChoiceRow(label: String, desc: String?, selected: Boolean, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().selectable(selected = selected, onClick = onClick).padding(vertical = 6.dp)) {
+    Row(Modifier.fillMaxWidth().selectable(selected = selected, onClick = onClick).padding(vertical = 4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
         RadioButton(selected = selected, onClick = onClick)
         Column(Modifier.padding(start = 8.dp)) {
             Text(label, style = MaterialTheme.typography.bodyLarge)
@@ -289,3 +288,18 @@ private fun SwitchRow(label: String, desc: String?, checked: Boolean, onCheckedC
         modifier = Modifier.toggleable(value = checked, role = androidx.compose.ui.semantics.Role.Switch, onValueChange = onCheckedChange),
     )
 }
+
+/** Local ListItem with a transparent container so rows match the page background in Light and Dark. */
+@Composable
+private fun ListItem(
+    headlineContent: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    supportingContent: (@Composable () -> Unit)? = null,
+    trailingContent: (@Composable () -> Unit)? = null,
+) = androidx.compose.material3.ListItem(
+    headlineContent = headlineContent,
+    modifier = modifier,
+    supportingContent = supportingContent,
+    trailingContent = trailingContent,
+    colors = androidx.compose.material3.ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
+)

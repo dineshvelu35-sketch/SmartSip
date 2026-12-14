@@ -1,5 +1,7 @@
 package com.smartsip.dailygk.ui.screens.home
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.PaddingValues
 import com.smartsip.dailygk.data.model.Language
 import com.smartsip.dailygk.ui.components.nameFor
 import com.smartsip.dailygk.ui.components.textFor
@@ -117,20 +119,14 @@ fun HomeScreen(
                 Text(stringResource(R.string.home_start_quiz))
             }
 
+            // 2 x 2 grid: labels can wrap to two lines (long Tamil/Telugu/Hindi text is never clipped).
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                OutlinedButton(onClick = onWordOfDay, modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.home_word_of_day), maxLines = 1)
-                }
-                OutlinedButton(onClick = onOnThisDay, modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.home_on_this_day), maxLines = 1)
-                }
-                OutlinedButton(onClick = onSurpriseMe, modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.home_surprise_me), maxLines = 1)
-                }
+                QuickActionButton(R.string.home_word_of_day, onWordOfDay, Modifier.weight(1f))
+                QuickActionButton(R.string.home_on_this_day, onOnThisDay, Modifier.weight(1f))
             }
-
-            OutlinedButton(onClick = onBrainWorkout, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.home_brain_workout))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                QuickActionButton(R.string.home_surprise_me, onSurpriseMe, Modifier.weight(1f))
+                QuickActionButton(R.string.home_brain_workout, onBrainWorkout, Modifier.weight(1f))
             }
 
             Text(
@@ -264,5 +260,12 @@ private fun CategoryChip(category: CategoryEntity, language: Language, onClick: 
         }
         Spacer(Modifier.height(4.dp))
         Text(category.nameFor(language), style = MaterialTheme.typography.labelSmall, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+    }
+}
+
+@Composable
+private fun QuickActionButton(labelRes: Int, onClick: () -> Unit, modifier: Modifier) {
+    OutlinedButton(onClick = onClick, modifier = modifier.heightIn(min = 56.dp), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)) {
+        Text(stringResource(labelRes), maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
 }

@@ -172,7 +172,7 @@ private fun QuizQuestionBody(state: QuizPlayUiState, padding: PaddingValues, vie
         if (mode == "FACT_OR_MYTH") {
             Text(stringResource(R.string.fact_or_myth_title), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
         }
-        Card(modifier = Modifier.fillMaxWidth()) {
+        Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
             Column(Modifier.padding(20.dp)) {
                 rendered.question.imageAssetName?.takeIf { it.isNotBlank() }?.let {
                     // Picture questions use Unicode flag emoji (no licensed images are bundled).
@@ -223,10 +223,10 @@ private fun QuizQuestionBody(state: QuizPlayUiState, padding: PaddingValues, vie
 @Composable
 private fun AnswerOption(text: String, isSelected: Boolean, isCorrect: Boolean, isAnswered: Boolean, onClick: () -> Unit) {
     val containerColor = when {
-        !isAnswered -> MaterialTheme.colorScheme.surfaceVariant
+        !isAnswered -> MaterialTheme.colorScheme.surface
         isCorrect -> MaterialTheme.colorScheme.tertiaryContainer
         isSelected -> MaterialTheme.colorScheme.errorContainer
-        else -> MaterialTheme.colorScheme.surfaceVariant
+        else -> MaterialTheme.colorScheme.surface
     }
     // Correct/incorrect is also shown with symbols so it never relies on colour alone.
     val prefix = when {
@@ -237,6 +237,7 @@ private fun AnswerOption(text: String, isSelected: Boolean, isCorrect: Boolean, 
     Card(
         modifier = Modifier.fillMaxWidth().testTag("answer_option").clickable(enabled = !isAnswered, onClick = onClick),
         colors = CardDefaults.cardColors(containerColor = containerColor),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         shape = RoundedCornerShape(12.dp),
     ) {
         Text(text = prefix + text, modifier = Modifier.fillMaxWidth().padding(16.dp), style = MaterialTheme.typography.bodyLarge)

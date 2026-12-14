@@ -1,5 +1,7 @@
 package com.smartsip.dailygk.ui.navigation
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
@@ -88,7 +90,8 @@ fun SmartSipNavGraph(container: AppContainer, startAtOnboarding: Boolean) {
                             selected = currentRoute == tab.route,
                             onClick = { navController.navigateToTab(tab.route) },
                             icon = { Icon(tab.icon, contentDescription = null) },
-                            label = { Text(stringResource(tab.labelRes)) },
+                            label = { Text(stringResource(tab.labelRes), maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, fontSize = 11.sp) },
+                            alwaysShowLabel = true,
                         )
                     }
                 }
@@ -98,7 +101,7 @@ fun SmartSipNavGraph(container: AppContainer, startAtOnboarding: Boolean) {
         NavHost(
             navController = navController,
             startDestination = if (startAtOnboarding) Routes.ONBOARDING else Routes.HOME,
-            modifier = Modifier.padding(innerPadding),
+            modifier = Modifier.padding(innerPadding).consumeWindowInsets(innerPadding), // nested Scaffolds must not re-apply system-bar insets
         ) {
             composable(Routes.ONBOARDING) {
                 OnboardingScreen(onFinished = { navController.navigate(Routes.LANGUAGE_SELECT) })
