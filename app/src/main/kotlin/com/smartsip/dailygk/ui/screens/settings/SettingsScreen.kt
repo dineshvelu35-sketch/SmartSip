@@ -1,5 +1,10 @@
 package com.smartsip.dailygk.ui.screens.settings
 
+import android.app.TimePickerDialog
+import android.content.Intent
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -11,7 +16,9 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Divider
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -20,10 +27,15 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -31,23 +43,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.smartsip.dailygk.AppContainer
 import com.smartsip.dailygk.R
+import com.smartsip.dailygk.data.backup.InvalidBackupException
 import com.smartsip.dailygk.data.model.AppThemeMode
+import com.smartsip.dailygk.data.model.FontScale
 import com.smartsip.dailygk.data.model.Language
+import com.smartsip.dailygk.data.model.ReadingSpeed
+import com.smartsip.dailygk.notifications.DailyReminderReceiver
 import com.smartsip.dailygk.notifications.DailyReminderScheduler
-import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import androidx.compose.runtime.rememberCoroutineScope
-
-private data class SettingsState(
-    val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
-    val language: Language = Language.ENGLISH,
-    val dailyReminderEnabled: Boolean = true,
-    val soundEnabled: Boolean = true,
-    val hapticsEnabled: Boolean = true,
-    val ttsEnabled: Boolean = true,
-    val bilingualMode: Boolean = false,
-)
+import kotlinx.coroutines.withContext
 
 @Composable
 fun SettingsScreen(container: AppContainer, onBack: () -> Unit, onAbout: () -> Unit) {
@@ -55,154 +61,217 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit, onAbout: () -> U
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
 
-    val state by combine(
-        prefs.themeMode, prefs.language, prefs.dailyReminderEnabled,
-        prefs.soundEnabled, prefs.hapticsEnabled, prefs.ttsEnabled,
-    ) { values ->
-        SettingsState(
-            themeMode = values[0] as AppThemeMode,
-            language = values[1] as Language,
-            dailyReminderEnabled = values[2] as Boolean,
-            soundEnabled = values[3] as Boolean,
-            hapticsEnabled = values[4] as Boolean,
-            ttsEnabled = values[5] as Boolean,
-        )
-    }.collectAsState(initial = SettingsState())
+    val theme by prefs.themeMode.collectAsState(initial = AppThemeMode.LIGHT)
+    val language by prefs.language.collectAsState(initial = Language.ENGLISH)
+    val reminderOn by prefs.dailyReminderEnabled.collectAsState(initial = true)
+    val hour by prefs.dailyReminderHour.collectAsState(initial = 7)
+    val minute by prefs.dailyReminderMinute.collectAsState(initial = 0)
+    val sound by prefs.soundEnabled.collectAsState(initial = true)
+    val haptics by prefs.hapticsEnabled.collectAsState(initial = true)
+    val tts by prefs.ttsEnabled.collectAsState(initial = true)
+    val bilingual by prefs.bilingualMode.collectAsState(initial = false)
+    val fontScale by prefs.fontScale.collectAsState(initial = FontScale.DEFAULT)
+    val readingSpeed by prefs.readingSpeed.collectAsState(initial = ReadingSpeed.NORMAL)
+
+    var confirmReset by remember { mutableStateOf(false) }
+    var pendingRestoreText by remember { mutableStateOf<String?>(null) }
+
+    fun toast(resId: Int) = Toast.makeText(context, context.getString(resId), Toast.LENGTH_LONG).show()
+
+    // ---- file pickers (Storage Access Framework: no storage permission needed) ----
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) scope.launch {
+            val ok = runCatching {
+                val json = withContext(Dispatchers.IO) { container.backupManager.export() }
+                withContext(Dispatchers.IO) {
+                    context.contentResolver.openOutputStream(uri)?.use { it.write(json.toByteArray()) } ?: error("no stream")
+                }
+            }.isSuccess
+            toast(if (ok) R.string.backup_export_success else R.string.backup_export_failure)
+        }
+    }
+    val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            val text = runCatching {
+                withContext(Dispatchers.IO) { context.contentResolver.openInputStream(uri)?.use { it.readBytes().decodeToString() } }
+            }.getOrNull()
+            if (text == null) toast(R.string.backup_restore_failure) else pendingRestoreText = text
+        }
+    }
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            val result = runCatching {
+                val text = withContext(Dispatchers.IO) { context.contentResolver.openInputStream(uri)?.use { it.readBytes().decodeToString() } } ?: error("empty")
+                val name = uri.lastPathSegment?.substringAfterLast('/')?.substringAfterLast(':') ?: "pack.json"
+                withContext(Dispatchers.IO) { container.databaseSeeder.importPack(name, text) }
+            }
+            result.onSuccess { n ->
+                Toast.makeText(context, context.getString(R.string.content_pack_import_success, n), Toast.LENGTH_LONG).show()
+            }.onFailure { toast(R.string.content_pack_import_failure) }
+        }
+    }
 
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.settings_title)) },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, contentDescription = null) } },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back)) } },
             )
         }
     ) { padding ->
-        Column(
-            modifier = Modifier
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(bottom = 32.dp),
-        ) {
-            SectionHeader(stringResource(R.string.settings_section_appearance))
-            Column(Modifier.padding(horizontal = 16.dp)) {
-                ThemeOption(
-                    label = stringResource(R.string.settings_theme_light),
-                    desc = stringResource(R.string.settings_theme_light_desc),
-                    selected = state.themeMode == AppThemeMode.LIGHT,
-                    onClick = { scope.launch { prefs.setThemeMode(AppThemeMode.LIGHT) } },
-                )
-                ThemeOption(
-                    label = stringResource(R.string.settings_theme_dark),
-                    desc = stringResource(R.string.settings_theme_dark_desc),
-                    selected = state.themeMode == AppThemeMode.DARK,
-                    onClick = { scope.launch { prefs.setThemeMode(AppThemeMode.DARK) } },
-                )
-                ThemeOption(
-                    label = stringResource(R.string.settings_theme_system),
-                    desc = stringResource(R.string.settings_theme_system_desc),
-                    selected = state.themeMode == AppThemeMode.SYSTEM,
-                    onClick = { scope.launch { prefs.setThemeMode(AppThemeMode.SYSTEM) } },
-                )
-            }
-
-            Divider(modifier = Modifier.padding(vertical = 8.dp))
+        Column(Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
 
             SectionHeader(stringResource(R.string.settings_section_general))
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.settings_language)) },
-                supportingContent = { Text(state.language.englishLabel) },
-            )
-            SwitchRow(
-                label = stringResource(R.string.settings_bilingual_learning),
-                desc = stringResource(R.string.settings_bilingual_learning_desc),
-                checked = state.bilingualMode,
-                onCheckedChange = { scope.launch { prefs.setBilingualMode(it) } },
-            )
+            Text(stringResource(R.string.settings_language), modifier = Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodyLarge)
+            Column(Modifier.padding(horizontal = 16.dp)) {
+                Language.entries.forEach { l ->
+                    ChoiceRow(
+                        label = when (l) {
+                            Language.ENGLISH -> stringResource(R.string.language_name_en)
+                            Language.TAMIL -> stringResource(R.string.language_name_ta)
+                            Language.TELUGU -> stringResource(R.string.language_name_te)
+                            Language.HINDI -> stringResource(R.string.language_name_hi)
+                        },
+                        desc = null, selected = language == l,
+                        onClick = { scope.launch { prefs.setLanguage(l) } },
+                    )
+                }
+            }
+            SwitchRow(stringResource(R.string.settings_bilingual_learning), stringResource(R.string.settings_bilingual_learning_desc), bilingual) {
+                scope.launch { prefs.setBilingualMode(it) }
+            }
+            Text(stringResource(R.string.settings_font_size), modifier = Modifier.padding(16.dp, 8.dp, 16.dp, 0.dp), style = MaterialTheme.typography.bodyLarge)
+            Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(FontScale.SMALL to "A−", FontScale.DEFAULT to "A", FontScale.LARGE to "A+", FontScale.EXTRA_LARGE to "A++").forEach { (f, label) ->
+                    FilterChip(selected = fontScale == f, onClick = { scope.launch { prefs.setFontScale(f) } }, label = { Text(label) })
+                }
+            }
 
-            Divider(modifier = Modifier.padding(vertical = 8.dp))
+            Divider(Modifier.padding(vertical = 12.dp))
+            SectionHeader(stringResource(R.string.settings_section_appearance))
+            Column(Modifier.padding(horizontal = 16.dp)) {
+                ChoiceRow(stringResource(R.string.settings_theme_light), stringResource(R.string.settings_theme_light_desc), theme == AppThemeMode.LIGHT) { scope.launch { prefs.setThemeMode(AppThemeMode.LIGHT) } }
+                ChoiceRow(stringResource(R.string.settings_theme_dark), stringResource(R.string.settings_theme_dark_desc), theme == AppThemeMode.DARK) { scope.launch { prefs.setThemeMode(AppThemeMode.DARK) } }
+                ChoiceRow(stringResource(R.string.settings_theme_system), stringResource(R.string.settings_theme_system_desc), theme == AppThemeMode.SYSTEM) { scope.launch { prefs.setThemeMode(AppThemeMode.SYSTEM) } }
+            }
 
+            Divider(Modifier.padding(vertical = 12.dp))
             SectionHeader(stringResource(R.string.settings_section_notifications))
-            SwitchRow(
-                label = stringResource(R.string.settings_daily_notifications),
-                desc = null,
-                checked = state.dailyReminderEnabled,
-                onCheckedChange = { enabled ->
-                    scope.launch {
-                        prefs.setDailyReminderEnabled(enabled)
-                        if (!enabled) {
-                            DailyReminderScheduler.cancel(context)
-                        } else {
-                            val hour = prefs.dailyReminderHour.first()
-                            val minute = prefs.dailyReminderMinute.first()
-                            DailyReminderScheduler.schedule(context, hour, minute)
+            SwitchRow(stringResource(R.string.settings_daily_notifications), null, reminderOn) { enabled ->
+                scope.launch {
+                    prefs.setDailyReminderEnabled(enabled)
+                    if (enabled) DailyReminderScheduler.schedule(context, hour, minute) else DailyReminderScheduler.cancel(context)
+                }
+            }
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.settings_notification_time)) },
+                supportingContent = { Text("%02d:%02d".format(hour, minute)) },
+                modifier = Modifier.clickable {
+                    TimePickerDialog(context, { _, h, m ->
+                        scope.launch {
+                            prefs.setDailyReminderTime(h, m)
+                            if (reminderOn) DailyReminderScheduler.schedule(context, h, m)
                         }
-                    }
+                    }, hour, minute, true).show()
                 },
             )
-
-            Divider(modifier = Modifier.padding(vertical = 8.dp))
-
-            SectionHeader(stringResource(R.string.settings_section_audio))
-            SwitchRow(
-                label = stringResource(R.string.settings_tts),
-                desc = null,
-                checked = state.ttsEnabled,
-                onCheckedChange = { scope.launch { prefs.setTtsEnabled(it) } },
-            )
-            SwitchRow(
-                label = stringResource(R.string.settings_quiz_sound_effects),
-                desc = null,
-                checked = state.soundEnabled,
-                onCheckedChange = { scope.launch { prefs.setSoundEnabled(it) } },
-            )
-            SwitchRow(
-                label = stringResource(R.string.settings_vibration),
-                desc = null,
-                checked = state.hapticsEnabled,
-                onCheckedChange = { scope.launch { prefs.setHapticsEnabled(it) } },
-            )
-
-            Divider(modifier = Modifier.padding(vertical = 8.dp))
-
-            SectionHeader(stringResource(R.string.settings_section_about))
             ListItem(
-                headlineContent = { Text(stringResource(R.string.settings_about_app)) },
-                modifier = Modifier.fillMaxWidth().clickable(onClick = onAbout),
+                headlineContent = { Text(stringResource(R.string.settings_test_notification)) },
+                modifier = Modifier.clickable { DailyReminderReceiver.sendTest(context, language) },
             )
-            ListItem(headlineContent = { Text(stringResource(R.string.settings_app_version)) }, supportingContent = { Text("1.0.0") })
-            Text(
-                text = stringResource(R.string.translation_review_notice),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(16.dp),
-            )
+            Text(stringResource(R.string.permission_battery_optimization_hint), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp))
+
+            Divider(Modifier.padding(vertical = 12.dp))
+            SectionHeader(stringResource(R.string.settings_section_audio))
+            SwitchRow(stringResource(R.string.settings_tts), null, tts) { scope.launch { prefs.setTtsEnabled(it) } }
+            Text(stringResource(R.string.settings_reading_speed), modifier = Modifier.padding(16.dp, 8.dp, 16.dp, 0.dp), style = MaterialTheme.typography.bodyLarge)
+            Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(ReadingSpeed.SLOW to "0.75×", ReadingSpeed.NORMAL to "1×", ReadingSpeed.FAST to "1.25×").forEach { (r, label) ->
+                    FilterChip(selected = readingSpeed == r, onClick = { scope.launch { prefs.setReadingSpeed(r) } }, label = { Text(label) })
+                }
+            }
+            SwitchRow(stringResource(R.string.settings_quiz_sound_effects), null, sound) { scope.launch { prefs.setSoundEnabled(it) } }
+            SwitchRow(stringResource(R.string.settings_vibration), null, haptics) { scope.launch { prefs.setHapticsEnabled(it) } }
+
+            Divider(Modifier.padding(vertical = 12.dp))
+            SectionHeader(stringResource(R.string.settings_section_data))
+            ListItem(headlineContent = { Text(stringResource(R.string.settings_export_backup)) },
+                modifier = Modifier.clickable { exportLauncher.launch("smartsip-backup.json") })
+            ListItem(headlineContent = { Text(stringResource(R.string.settings_restore_backup)) },
+                modifier = Modifier.clickable { restoreLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) })
+            ListItem(headlineContent = { Text(stringResource(R.string.settings_import_content_pack)) },
+                modifier = Modifier.clickable { importLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) })
+            ListItem(headlineContent = { Text(stringResource(R.string.settings_clear_search_history)) },
+                modifier = Modifier.clickable { scope.launch { container.userDataRepository.clearSearchHistory() } })
+            ListItem(headlineContent = { Text(stringResource(R.string.settings_reset_progress), color = MaterialTheme.colorScheme.error) },
+                modifier = Modifier.clickable { confirmReset = true })
+
+            Divider(Modifier.padding(vertical = 12.dp))
+            SectionHeader(stringResource(R.string.settings_section_about))
+            ListItem(headlineContent = { Text(stringResource(R.string.settings_about_app)) }, modifier = Modifier.clickable(onClick = onAbout))
+            ListItem(headlineContent = { Text(stringResource(R.string.settings_privacy_policy)) }, modifier = Modifier.clickable(onClick = onAbout))
+            ListItem(headlineContent = { Text(stringResource(R.string.settings_share_app)) },
+                modifier = Modifier.clickable {
+                    val send = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, context.getString(R.string.app_full_title) + " — " + context.getString(R.string.app_tagline))
+                    }
+                    context.startActivity(Intent.createChooser(send, null))
+                })
+            ListItem(headlineContent = { Text(stringResource(R.string.settings_app_version)) }, supportingContent = { Text("1.0.0 (1)") })
+            Text(stringResource(R.string.exam_disclaimer), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp, 8.dp))
+            Text(stringResource(R.string.translation_review_notice), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp, 0.dp))
         }
+    }
+
+    if (confirmReset) {
+        AlertDialog(
+            onDismissRequest = { confirmReset = false },
+            title = { Text(stringResource(R.string.settings_reset_progress)) },
+            text = { Text(stringResource(R.string.settings_reset_progress_confirm)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmReset = false
+                    scope.launch { withContext(Dispatchers.IO) { container.backupManager.resetProgress() } }
+                }) { Text(stringResource(R.string.common_delete)) }
+            },
+            dismissButton = { TextButton(onClick = { confirmReset = false }) { Text(stringResource(R.string.common_cancel)) } },
+        )
+    }
+
+    pendingRestoreText?.let { text ->
+        AlertDialog(
+            onDismissRequest = { pendingRestoreText = null },
+            title = { Text(stringResource(R.string.backup_restore_confirm_title)) },
+            text = { Text(stringResource(R.string.backup_restore_confirm_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingRestoreText = null
+                    scope.launch {
+                        val ok = try {
+                            withContext(Dispatchers.IO) { container.backupManager.restore(text) }; true
+                        } catch (e: InvalidBackupException) { false } catch (e: Exception) { false }
+                        toast(if (ok) R.string.backup_restore_success else R.string.backup_restore_failure)
+                    }
+                }) { Text(stringResource(R.string.common_confirm)) }
+            },
+            dismissButton = { TextButton(onClick = { pendingRestoreText = null }) { Text(stringResource(R.string.common_cancel)) } },
+        )
     }
 }
 
 @Composable
 private fun SectionHeader(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleSmall,
-        fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(16.dp),
-    )
+    Text(text, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(16.dp))
 }
 
 @Composable
-private fun ThemeOption(label: String, desc: String, selected: Boolean, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .selectable(selected = selected, onClick = onClick)
-            .padding(vertical = 8.dp),
-    ) {
+private fun ChoiceRow(label: String, desc: String?, selected: Boolean, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().selectable(selected = selected, onClick = onClick).padding(vertical = 6.dp)) {
         RadioButton(selected = selected, onClick = onClick)
         Column(Modifier.padding(start = 8.dp)) {
             Text(label, style = MaterialTheme.typography.bodyLarge)
-            Text(desc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            desc?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
     }
 }

@@ -11,6 +11,7 @@ import com.smartsip.dailygk.data.model.FontScale
 import com.smartsip.dailygk.data.model.Language
 import com.smartsip.dailygk.data.model.ReadingSpeed
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 private val Context.dataStore by preferencesDataStore(name = "smartsip_prefs")
@@ -119,5 +120,40 @@ class UserPreferencesRepository(private val context: Context) {
     val lastDailyFactDayOfYear: Flow<Int> = context.dataStore.data.map { it[Keys.LAST_DAILY_FACT_DAY_OF_YEAR] ?: -1 }
     suspend fun setLastDailyFactDayOfYear(dayOfYear: Int) {
         context.dataStore.edit { it[Keys.LAST_DAILY_FACT_DAY_OF_YEAR] = dayOfYear }
+    }
+
+    /** Settings snapshot for backup (string values only; keys are stable names). */
+    suspend fun exportAll(): Map<String, String> {
+        val p = context.dataStore.data.first()
+        return buildMap {
+            p[Keys.THEME_MODE]?.let { put("theme_mode", it) }
+            p[Keys.LANGUAGE]?.let { put("language", it) }
+            p[Keys.FONT_SCALE]?.let { put("font_scale", it) }
+            p[Keys.READING_SPEED]?.let { put("reading_speed", it) }
+            p[Keys.SOUND_ENABLED]?.let { put("sound_enabled", it.toString()) }
+            p[Keys.HAPTICS_ENABLED]?.let { put("haptics_enabled", it.toString()) }
+            p[Keys.TTS_ENABLED]?.let { put("tts_enabled", it.toString()) }
+            p[Keys.BILINGUAL_MODE]?.let { put("bilingual_mode", it.toString()) }
+            p[Keys.DAILY_REMINDER_ENABLED]?.let { put("daily_reminder_enabled", it.toString()) }
+            p[Keys.DAILY_REMINDER_HOUR]?.let { put("daily_reminder_hour", it.toString()) }
+            p[Keys.DAILY_REMINDER_MINUTE]?.let { put("daily_reminder_minute", it.toString()) }
+        }
+    }
+
+    /** Restores a snapshot; unknown or malformed values are ignored rather than trusted. */
+    suspend fun restoreAll(values: Map<String, String>) {
+        context.dataStore.edit { p ->
+            values["theme_mode"]?.takeIf { v -> AppThemeMode.entries.any { it.name == v } }?.let { p[Keys.THEME_MODE] = it }
+            values["language"]?.takeIf { v -> Language.entries.any { it.code == v } }?.let { p[Keys.LANGUAGE] = it }
+            values["font_scale"]?.takeIf { v -> FontScale.entries.any { it.name == v } }?.let { p[Keys.FONT_SCALE] = it }
+            values["reading_speed"]?.takeIf { v -> ReadingSpeed.entries.any { it.name == v } }?.let { p[Keys.READING_SPEED] = it }
+            values["sound_enabled"]?.toBooleanStrictOrNull()?.let { p[Keys.SOUND_ENABLED] = it }
+            values["haptics_enabled"]?.toBooleanStrictOrNull()?.let { p[Keys.HAPTICS_ENABLED] = it }
+            values["tts_enabled"]?.toBooleanStrictOrNull()?.let { p[Keys.TTS_ENABLED] = it }
+            values["bilingual_mode"]?.toBooleanStrictOrNull()?.let { p[Keys.BILINGUAL_MODE] = it }
+            values["daily_reminder_enabled"]?.toBooleanStrictOrNull()?.let { p[Keys.DAILY_REMINDER_ENABLED] = it }
+            values["daily_reminder_hour"]?.toIntOrNull()?.takeIf { it in 0..23 }?.let { p[Keys.DAILY_REMINDER_HOUR] = it }
+            values["daily_reminder_minute"]?.toIntOrNull()?.takeIf { it in 0..59 }?.let { p[Keys.DAILY_REMINDER_MINUTE] = it }
+        }
     }
 }

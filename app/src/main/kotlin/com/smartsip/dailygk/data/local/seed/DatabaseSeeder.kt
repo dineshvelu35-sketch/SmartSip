@@ -107,8 +107,28 @@ class DatabaseSeeder(private val context: Context, private val db: AppDatabase) 
 
     /** Public entry point for Settings > Import content pack (user-picked file, validated first). */
     suspend fun importPack(fileName: String, text: String): Int {
-        ContentPackValidator.validateOrThrow(fileName, text, json)
-        return importJsonFile(fileName, text)
+        val resolved = resolvePackName(fileName, text)
+        ContentPackValidator.validateOrThrow(resolved, text, json)
+        return importJsonFile(resolved, text)
+    }
+
+    /** Lets users name pack files anything: if the name has no known prefix, infer the type from the first item's fields. */
+    private fun resolvePackName(fileName: String, text: String): String {
+        val known = listOf("categories", "facts", "questions", "historical_events", "word_of_day", "mock_tests")
+        if (known.any { fileName.startsWith(it) }) return fileName
+        val first = runCatching {
+            (json.parseToJsonElement(text) as kotlinx.serialization.json.JsonArray).firstOrNull() as? kotlinx.serialization.json.JsonObject
+        }.getOrNull() ?: return fileName
+        val keys = first.keys
+        return when {
+            "questionEn" in keys -> "questions_import.json"
+            "wordEn" in keys -> "word_of_day_import.json"
+            "monthDay" in keys -> "historical_events_import.json"
+            "textEn" in keys -> "facts_import.json"
+            "iconName" in keys && "nameEn" in keys -> "categories_import.json"
+            "titleEn" in keys && "length" in keys -> "mock_tests_import.json"
+            else -> fileName
+        }
     }
 }
 

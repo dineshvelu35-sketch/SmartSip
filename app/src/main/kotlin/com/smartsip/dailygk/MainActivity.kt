@@ -21,11 +21,24 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.smartsip.dailygk.data.model.AppThemeMode
 import com.smartsip.dailygk.data.model.Language
+import com.smartsip.dailygk.data.model.FontScale
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.LaunchedEffect
 import com.smartsip.dailygk.ui.navigation.SmartSipNavGraph
 import com.smartsip.dailygk.ui.theme.SmartSipTheme
 import kotlinx.coroutines.flow.combine
 
 class MainActivity : ComponentActivity() {
+
+    private val notificationPermissionLauncher =
+        registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { }
+
+    private fun requestNotificationPermissionIfNeeded() {
+        if (android.os.Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) notificationPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
@@ -39,7 +52,8 @@ class MainActivity : ComponentActivity() {
                 container.userPreferencesRepository.themeMode,
                 container.userPreferencesRepository.onboardingComplete,
                 container.userPreferencesRepository.language,
-            ) { theme, onboardingDone, lang -> BootstrapState(theme, onboardingDone, lang) }
+                container.userPreferencesRepository.fontScale,
+            ) { theme, onboardingDone, lang, font -> BootstrapState(theme, onboardingDone, lang, font) }
                 .collectAsStateWithLifecycle(initialValue = null)
 
             val state = bootstrapState
@@ -54,9 +68,15 @@ class MainActivity : ComponentActivity() {
                     config.setLocale(Locale.forLanguageTag(state.language.code))
                     base.createConfigurationContext(config)
                 }
+                val baseDensity = LocalDensity.current
+                LaunchedEffect(state.onboardingComplete) {
+                    if (state.onboardingComplete) requestNotificationPermissionIfNeeded()
+                }
                 CompositionLocalProvider(
                     LocalContext provides localized,
                     LocalConfiguration provides localized.resources.configuration,
+                    // User font-size setting scales text only (spec: adjustable font sizes).
+                    LocalDensity provides Density(baseDensity.density, baseDensity.fontScale * state.fontScale.multiplier),
                 ) {
                     SmartSipTheme(themeMode = state.themeMode) {
                         SmartSipNavGraph(
@@ -70,7 +90,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private data class BootstrapState(val themeMode: AppThemeMode, val onboardingComplete: Boolean, val language: Language)
+private data class BootstrapState(val themeMode: AppThemeMode, val onboardingComplete: Boolean, val language: Language, val fontScale: FontScale)
 
 @Composable
 private fun LoadingScreen() {

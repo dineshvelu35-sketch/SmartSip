@@ -90,6 +90,25 @@ class DailyReminderReceiver : BroadcastReceiver() {
     }
 
     companion object {
+        /** Settings > "Send test notification". Uses the same channel so it proves the real path works. */
+        fun sendTest(context: Context, language: com.smartsip.dailygk.data.model.Language) {
+            ensureChannels(context)
+            val loc = context.localizedFor(language)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                ActivityCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+            ) return
+            val pi = PendingIntent.getActivity(
+                context, 1, Intent(context, MainActivity::class.java),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            val n = NotificationCompat.Builder(context, NOTIFICATION_CHANNEL_DAILY)
+                .setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle(loc.getString(R.string.notification_test_title))
+                .setContentText(loc.getString(R.string.notification_test_body))
+                .setAutoCancel(true).setContentIntent(pi).build()
+            (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).notify(NOTIFICATION_ID_DAILY + 1, n)
+        }
+
         fun ensureChannels(context: Context) {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
             val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
