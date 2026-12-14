@@ -84,5 +84,13 @@ class FailureScreenshotRule : TestWatcher() {
 
 /** Sets preferences BEFORE the activity under test is launched (use as the outer rule of a RuleChain). */
 class PrefsRule(private val onboardingDone: Boolean = true) : ExternalResource() {
-    override fun before() { TestSupport.configure(Language.ENGLISH, AppThemeMode.LIGHT, onboardingDone) }
+    override fun before() {
+        // The system permission dialog (Android 13+) would take window focus from the activity under test.
+        // Denied-permission behaviour is covered separately in AppSmokeTest (sendTest without permission).
+        runCatching {
+            InstrumentationRegistry.getInstrumentation().uiAutomation
+                .grantRuntimePermission(TestSupport.app.packageName, "android.permission.POST_NOTIFICATIONS")
+        }
+        TestSupport.configure(Language.ENGLISH, AppThemeMode.LIGHT, onboardingDone)
+    }
 }
