@@ -24,6 +24,9 @@ interface CategoryDao {
     @Query("SELECT * FROM categories WHERE id = :id")
     suspend fun getById(id: String): CategoryEntity?
 
+    @Query("SELECT * FROM categories ORDER BY orderIndex ASC")
+    suspend fun getAll(): List<CategoryEntity>
+
     @Query("SELECT COUNT(*) FROM categories")
     suspend fun count(): Int
 }
@@ -35,6 +38,15 @@ interface FactDao {
 
     @Query("SELECT * FROM facts WHERE isDailyFact = 1 AND dayOfYear = :dayOfYear LIMIT 1")
     suspend fun getDailyFactForDay(dayOfYear: Int): FactEntity?
+
+    @Query("SELECT * FROM facts WHERE isDailyFact = 1 ORDER BY COALESCE(dayOfYear, 9999) ASC, id ASC")
+    suspend fun getAllDailyFactsOnce(): List<FactEntity>
+
+    @Query("SELECT * FROM facts WHERE id = :id")
+    suspend fun getById(id: String): FactEntity?
+
+    @Query("SELECT * FROM facts WHERE id IN (:ids)")
+    suspend fun getByIds(ids: List<String>): List<FactEntity>
 
     @Query("SELECT * FROM facts WHERE isDailyFact = 1 ORDER BY dayOfYear ASC")
     fun observeAllDailyFacts(): Flow<List<FactEntity>>
@@ -145,6 +157,15 @@ interface HistoricalEventDao {
 
     @Query("SELECT * FROM historical_events WHERE monthDay = :monthDay ORDER BY year ASC")
     suspend fun getForMonthDay(monthDay: String): List<HistoricalEventEntity>
+
+    @Query(
+        """SELECT * FROM historical_events WHERE
+           titleEn LIKE '%' || :query || '%' OR descriptionEn LIKE '%' || :query || '%'
+           OR titleTa LIKE '%' || :query || '%' OR titleTe LIKE '%' || :query || '%'
+           OR titleHi LIKE '%' || :query || '%'
+           LIMIT 30"""
+    )
+    suspend fun search(query: String): List<HistoricalEventEntity>
 
     @Query("SELECT COUNT(*) FROM historical_events")
     suspend fun count(): Int
