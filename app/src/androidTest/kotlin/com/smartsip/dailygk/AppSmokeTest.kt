@@ -52,7 +52,7 @@ class AppSmokeTest {
                 compose.tab(en, R.string.nav_quiz)
                 compose.clickableText(TestSupport.str(en, mode)).performClick()
                 finishQuiz()
-                androidx.test.espresso.Espresso.pressBackUnconditionally()
+                compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
                 compose.waitForIdle()
             }
         }
