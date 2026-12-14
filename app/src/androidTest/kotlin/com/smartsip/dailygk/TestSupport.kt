@@ -76,7 +76,7 @@ class FailureScreenshotRule : TestWatcher() {
         runCatching {
             val bmp: Bitmap? = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
             val ctx: Context = ApplicationProvider.getApplicationContext()
-            val dir = File(ctx.getExternalFilesDir(null), "screenshots").apply { mkdirs() }
+            val dir = File(ctx.filesDir, "screenshots").apply { mkdirs() }
             File(dir, "${description.className.substringAfterLast('.')}_${description.methodName}.png").outputStream().use { bmp?.compress(Bitmap.CompressFormat.PNG, 90, it) }
         }
     }

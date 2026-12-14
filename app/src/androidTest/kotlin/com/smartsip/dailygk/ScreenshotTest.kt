@@ -28,7 +28,7 @@ class ScreenshotTest {
     private fun shot(name: String) {
         compose.waitForIdle(); Thread.sleep(700)
         val bmp = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot() ?: return
-        val dir = File(TestSupport.app.getExternalFilesDir(null), "screenshots").apply { mkdirs() }
+        val dir = File(TestSupport.app.filesDir, "screenshots").apply { mkdirs() }
         File(dir, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 90, it) }
     }
 
