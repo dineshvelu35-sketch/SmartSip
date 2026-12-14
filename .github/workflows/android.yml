@@ -74,6 +74,7 @@ jobs:
             app/build/test-results
 
   emulator-tests:
+    needs: build   # the release is (re)created by the build job; screenshots are attached to it afterwards
     # Real Android 14 emulator: launches the app and drives Settings, navigation, quiz, backup and notifications.
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -112,3 +113,10 @@ jobs:
             build-artifacts
             app/build/reports/androidTests
             app/build/outputs/androidTest-results
+
+      - name: Attach emulator screenshots to the debug-latest release
+        if: always() && github.ref == 'refs/heads/main' && github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          find build-artifacts/screenshots -name '*.png' -print0 | xargs -0 -r gh release upload debug-latest --clobber || true
