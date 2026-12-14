@@ -10,6 +10,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.smartsip.dailygk.TestSupport.clickableText
 import com.smartsip.dailygk.TestSupport.tab
 import com.smartsip.dailygk.TestSupport.waitForText
+import com.smartsip.dailygk.TestSupport.waitUntilSafe
 import com.smartsip.dailygk.data.model.AppThemeMode
 import com.smartsip.dailygk.data.model.Language
 import org.junit.Rule
@@ -29,7 +30,7 @@ class SettingsRegressionTest {
     private fun openSettings(lang: Language) {
         compose.tab(lang, R.string.nav_profile)
         val desc = TestSupport.str(lang, R.string.settings_title)
-        compose.waitUntil(20_000) { compose.onAllNodes(hasContentDescription(desc)).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntilSafe(20_000) { compose.onAllNodes(hasContentDescription(desc)).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithContentDescription(desc).performClick()
         compose.waitForText(TestSupport.str(lang, R.string.settings_section_general))
     }

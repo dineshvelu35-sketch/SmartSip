@@ -41,8 +41,19 @@ object TestSupport {
 
     fun ComposeTestRule.clickableText(text: String): SemanticsNodeInteraction = onNode(hasText(text) and hasClickAction())
 
+    /** Like waitUntil, but tolerates the window before the first composition exists. */
+    fun ComposeTestRule.waitUntilSafe(timeoutMs: Long = 20_000, condition: () -> Boolean) {
+        val end = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < end) {
+            val ok = try { condition() } catch (e: IllegalStateException) { false }
+            if (ok) return
+            Thread.sleep(200)
+        }
+        throw AssertionError("Condition not met within ${timeoutMs}ms")
+    }
+
     fun ComposeTestRule.waitForText(text: String, timeoutMs: Long = 20_000) {
-        waitUntil(timeoutMs) { onAllNodesWithTextSafe(text) }
+        waitUntilSafe(timeoutMs) { onAllNodesWithTextSafe(text) }
     }
 
     private fun ComposeTestRule.onAllNodesWithTextSafe(text: String): Boolean =

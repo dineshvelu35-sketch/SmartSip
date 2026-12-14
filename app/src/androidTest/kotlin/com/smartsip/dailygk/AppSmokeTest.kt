@@ -10,6 +10,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.smartsip.dailygk.TestSupport.clickableText
 import com.smartsip.dailygk.TestSupport.tab
 import com.smartsip.dailygk.TestSupport.waitForText
+import com.smartsip.dailygk.TestSupport.waitUntilSafe
 import com.smartsip.dailygk.data.model.AppThemeMode
 import com.smartsip.dailygk.data.model.Language
 import com.smartsip.dailygk.notifications.DailyReminderReceiver
@@ -89,11 +90,11 @@ class AppSmokeTest {
             compose.clickableText(TestSupport.str(en, R.string.quiz_mode_rapid_fire)).performClick()
             compose.clickableText(TestSupport.str(en, R.string.difficulty_mixed)).performClick()
             val pause = TestSupport.str(en, R.string.quiz_pause)
-            compose.waitUntil(20_000) { compose.onAllNodes(hasContentDescription(pause)).fetchSemanticsNodes().isNotEmpty() }
+            compose.waitUntilSafe(20_000) { compose.onAllNodes(hasContentDescription(pause)).fetchSemanticsNodes().isNotEmpty() }
             compose.onNodeWithContentDescription(pause).performClick()
             compose.waitForText(TestSupport.str(en, R.string.quiz_paused_title))
             compose.clickableText(TestSupport.str(en, R.string.quiz_resume)).performClick()
-            compose.waitUntil(10_000) { compose.onAllNodes(hasContentDescription(pause)).fetchSemanticsNodes().isNotEmpty() }
+            compose.waitUntilSafe(10_000) { compose.onAllNodes(hasContentDescription(pause)).fetchSemanticsNodes().isNotEmpty() }
         }
     }
 
