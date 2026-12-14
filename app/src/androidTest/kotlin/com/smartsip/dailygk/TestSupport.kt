@@ -8,6 +8,8 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.printToString
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
@@ -49,7 +51,8 @@ object TestSupport {
             if (ok) return
             Thread.sleep(200)
         }
-        throw AssertionError("Condition not met within ${timeoutMs}ms")
+        val tree = try { onRoot().printToString(maxDepth = 6) } catch (e: Throwable) { "no semantics tree: ${e.message}" }
+        throw AssertionError("Condition not met within ${timeoutMs}ms. UI tree:\n" + tree.take(2500))
     }
 
     fun ComposeTestRule.waitForText(text: String, timeoutMs: Long = 20_000) {
