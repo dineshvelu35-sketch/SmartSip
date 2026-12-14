@@ -13,7 +13,11 @@ import com.smartsip.dailygk.domain.quiz.QuizEngine
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.temporal.WeekFields
 
 data class QuizPlayUiState(
     val isLoading: Boolean = true,
@@ -33,13 +37,22 @@ data class QuizPlayUiState(
     val player1Score: Int = 0,
     val isTwoPlayer: Boolean = false,
     val noQuestionsAvailable: Boolean = false,
+    val isPaused: Boolean = false,
+    /** Seconds left for timed modes (Rapid Fire); null when the mode has no timer. */
+    val timeLeftSeconds: Int? = null,
+    /** Bumps on every answered question so the UI can trigger sound/vibration exactly once. */
+    val answerEventId: Int = 0,
+    val lastAnswerCorrect: Boolean = false,
 )
+
+const val RAPID_FIRE_SECONDS_PER_QUESTION = 15
 
 class QuizPlayViewModel(
     private val container: AppContainer,
     private val mode: String,
     private val categoryId: String?,
     private val difficulty: String?,
+    /** For MOCK_TEST this is the mock test id; for RETRY_INCORRECT it carries the source attempt id. */
     private val mockTestId: String?,
 ) : ViewModel() {
 
@@ -48,13 +61,19 @@ class QuizPlayViewModel(
 
     private var questions: List<QuestionEntity> = emptyList()
     private var language: Language = Language.ENGLISH
+    private val today = LocalDate.now()
     private val random = kotlin.random.Random(
-        if (mode == "WEEKLY_CHALLENGE") java.time.LocalDate.now().get(java.time.temporal.WeekFields.ISO.weekOfWeekBasedYear()).toLong()
-        else System.nanoTime()
+        when (mode) {
+            "WEEKLY_CHALLENGE" -> today.get(WeekFields.ISO.weekBasedYear()) * 100L + today.get(WeekFields.ISO.weekOfWeekBasedYear())
+            "DAILY" -> today.toEpochDay()          // same 10 questions all day
+            else -> System.nanoTime()
+        }
     )
     private var startTimeMillis = 0L
     private var questionStartTimeMillis = 0L
-    private val wrongQuestionIds = mutableListOf<String>()
+    private var pausedAtMillis = 0L
+    private var timerJob: Job? = null
+    private val isTimed = mode == "RAPID_FIRE"
 
     init {
         viewModelScope.launch {
@@ -78,30 +97,49 @@ class QuizPlayViewModel(
     }
 
     private suspend fun buildQuestionList(): List<QuestionEntity> {
-        if (mode == "MOCK_TEST" && mockTestId != null) {
-            return container.contentRepository.getMockTestQuestions(mockTestId)
+        val content = container.contentRepository
+        if (mode == "MOCK_TEST" && mockTestId != null) return content.getMockTestQuestions(mockTestId)
+        if (mode == "RETRY_INCORRECT" && mockTestId != null) {
+            val wrong = container.database.quizDao().getAnswers(mockTestId.toLongOrNull() ?: return emptyList())
+                .filter { !it.isCorrect }.map { it.questionId }
+            return content.getQuestionsByIds(wrong).shuffled(random)
         }
-        val pool = container.contentRepository.getAllQuestionsAvailableIn(language)
+        val pool = content.getAllQuestionsAvailableIn(language)
+        val reasoningPrefix = "q_reasoning"
+        if (mode == "BRAIN_WORKOUT") {
+            // 5 GK questions + 1 logical-reasoning question (existing question database).
+            val gk = QuizEngine.selectQuestions(pool.filter { !it.id.startsWith(reasoningPrefix) && it.type == "STANDARD_MCQ" }, 5, null, null, null, random)
+            val logic = pool.filter { it.id.startsWith(reasoningPrefix) }.shuffled(random).take(1)
+            return gk + logic
+        }
         val count = when (mode) {
             "DAILY" -> 10
             "QUICK" -> 5
             "RAPID_FIRE" -> 10
-            "SURVIVAL" -> 20
+            "SURVIVAL" -> 30
             "MIXED", "WEEKLY_CHALLENGE", "PRACTICE" -> 15
             "TOPIC" -> 10
-            "TRUE_FALSE" -> 10
+            "TRUE_FALSE", "FACT_OR_MYTH" -> 10
             "PICTURE" -> 10
             "TWO_PLAYER" -> 5
             else -> 10
         }
         val type = when (mode) {
-            "RAPID_FIRE" -> "RAPID_FIRE"
-            "TRUE_FALSE" -> "TRUE_FALSE"
+            "TRUE_FALSE", "FACT_OR_MYTH" -> "TRUE_FALSE"
             "PICTURE" -> "PICTURE_MCQ"
             else -> null
         }
-        val effectiveCategory = if (mode == "TOPIC") categoryId else null
-        return QuizEngine.selectQuestions(pool, count, effectiveCategory, difficulty, type, random)
+        // Picture questions only belong in the Picture quiz; reasoning is reserved for Brain Workout.
+        var base = pool.filter { it.id.startsWith(reasoningPrefix).not() }
+        if (type == null) base = base.filter { it.type != "PICTURE_MCQ" }
+        val category = if (mode == "TOPIC") categoryId else null
+        val picked = QuizEngine.selectQuestions(base, count, category, difficulty, type, random)
+        // If the chosen difficulty has too few questions, top up from other difficulties rather than showing a near-empty quiz.
+        if (difficulty != null && picked.size < minOf(count, 5)) {
+            val extra = QuizEngine.selectQuestions(base.filter { it !in picked }, count - picked.size, category, null, type, random)
+            return picked + extra
+        }
+        return picked
     }
 
     private fun showQuestion(index: Int) {
@@ -112,51 +150,100 @@ class QuizPlayViewModel(
             rendered = QuizEngine.render(q, language, random),
             selectedOptionIndex = null,
             isAnswered = false,
+            timeLeftSeconds = if (isTimed) RAPID_FIRE_SECONDS_PER_QUESTION else null,
         )
+        if (isTimed) startTimer()
+    }
+
+    private fun startTimer() {
+        timerJob?.cancel()
+        timerJob = viewModelScope.launch {
+            while (true) {
+                delay(1000)
+                val s = _uiState.value
+                if (s.isPaused || s.isAnswered) continue
+                val left = (s.timeLeftSeconds ?: break) - 1
+                if (left <= 0) {
+                    _uiState.value = s.copy(timeLeftSeconds = 0)
+                    selectOption(-1) // time ran out: counts as wrong
+                    break
+                }
+                _uiState.value = s.copy(timeLeftSeconds = left)
+            }
+        }
+    }
+
+    fun pause() {
+        if (_uiState.value.isPaused || _uiState.value.isFinished) return
+        pausedAtMillis = System.currentTimeMillis()
+        _uiState.value = _uiState.value.copy(isPaused = true)
+    }
+
+    fun resume() {
+        if (!_uiState.value.isPaused) return
+        // Paused time must not count towards time taken or per-question speed bonus.
+        val pausedFor = System.currentTimeMillis() - pausedAtMillis
+        startTimeMillis += pausedFor
+        questionStartTimeMillis += pausedFor
+        _uiState.value = _uiState.value.copy(isPaused = false)
     }
 
     fun selectOption(optionIndex: Int) {
-        if (_uiState.value.isAnswered) return
-        val rendered = _uiState.value.rendered ?: return
-        val isCorrect = optionIndex == rendered.correctDisplayIndex
+        val before = _uiState.value
+        if (before.isAnswered || before.isPaused) return
+        val rendered = before.rendered ?: return
+        val isCorrect = optionIndex >= 0 && optionIndex == rendered.correctDisplayIndex
         val timeSpent = ((System.currentTimeMillis() - questionStartTimeMillis) / 1000).toInt()
         val points = QuizEngine.scoreForAnswer(isCorrect, timeSpent, rendered.question.difficulty)
+        // Stored answer is the ORIGINAL option index so Answer Review can rebuild it after shuffling.
+        val originalIndex = rendered.originalIndices.getOrNull(optionIndex)
 
         viewModelScope.launch {
-            container.quizRepository.recordAnswer(_uiState.value.attemptId, rendered.question.id, optionIndex, isCorrect, timeSpent)
+            container.quizRepository.recordAnswer(before.attemptId, rendered.question.id, originalIndex, isCorrect, timeSpent)
             if (!isCorrect) {
                 container.userDataRepository.recordMistake(rendered.question.id)
-                wrongQuestionIds += rendered.question.id
+            } else {
+                // 10 XP per correct answer, but only once per question per day (no farming by replaying).
+                val key = "${rendered.question.id}:$today"
+                if (!container.progressRepository.hasAlreadyAwardedForContent(GamificationEngine.REASON_CORRECT_ANSWER, key)) {
+                    container.progressRepository.awardXp(GamificationEngine.XP_PER_CORRECT_ANSWER, GamificationEngine.REASON_CORRECT_ANSWER, key)
+                }
             }
         }
 
-        val newLives = if (!isCorrect && mode == "SURVIVAL") _uiState.value.livesRemaining - 1 else _uiState.value.livesRemaining
-        _uiState.value = _uiState.value.copy(
+        val newLives = if (!isCorrect && mode == "SURVIVAL") before.livesRemaining - 1 else before.livesRemaining
+        _uiState.value = before.copy(
             selectedOptionIndex = optionIndex,
             isAnswered = true,
-            correctCount = _uiState.value.correctCount + if (isCorrect) 1 else 0,
-            score = _uiState.value.score + points,
+            correctCount = before.correctCount + if (isCorrect) 1 else 0,
+            score = before.score + points,
             livesRemaining = newLives,
             isSurvivalOver = mode == "SURVIVAL" && newLives <= 0,
+            answerEventId = before.answerEventId + 1,
+            lastAnswerCorrect = isCorrect,
         )
+    }
+
+    /** Skip is allowed only in Practice mode; the question is simply not recorded. */
+    fun skip() {
+        val s = _uiState.value
+        if (s.isAnswered || mode != "PRACTICE") return
+        advance(s)
     }
 
     fun nextQuestion() {
         val state = _uiState.value
-        if (state.isSurvivalOver) {
-            finishQuiz()
-            return
-        }
+        if (state.isPaused) return
+        if (state.isSurvivalOver) { finishQuiz(); return }
+        advance(state)
+    }
+
+    private fun advance(state: QuizPlayUiState) {
+        timerJob?.cancel()
         val nextIndex = state.currentIndex + 1
         if (nextIndex >= questions.size) {
             if (state.isTwoPlayer && state.currentPlayer == 1) {
-                // Pass the phone: replay the same question set for player 2.
-                _uiState.value = state.copy(
-                    currentPlayer = 2,
-                    player1Score = state.score,
-                    score = 0,
-                    correctCount = 0,
-                )
+                _uiState.value = state.copy(currentPlayer = 2, player1Score = state.score, score = 0, correctCount = 0)
                 showQuestion(0)
             } else {
                 finishQuiz()
@@ -167,29 +254,39 @@ class QuizPlayViewModel(
     }
 
     private fun finishQuiz() {
+        timerJob?.cancel()
         viewModelScope.launch {
             val state = _uiState.value
+            val progress = container.progressRepository
             val timeTaken = ((System.currentTimeMillis() - startTimeMillis) / 1000).toInt()
             val finalScore = if (state.isTwoPlayer) state.player1Score + state.score else state.score
             val player2Score = if (state.isTwoPlayer) state.score else null
 
             container.quizRepository.completeAttempt(state.attemptId, state.correctCount, timeTaken, finalScore, player2Score)
-            container.progressRepository.recordLearningActivityToday()
-            container.progressRepository.markQuizCompletedToday(finalScore)
-            container.progressRepository.awardXp(GamificationEngine.XP_QUIZ_COMPLETION_BONUS, GamificationEngine.REASON_QUIZ_COMPLETION, state.attemptId.toString())
+            progress.recordLearningActivityToday()
+            progress.markQuizCompletedToday(finalScore)
+
+            // Completion rewards follow the spec table and fire once per day/week, never on replay.
+            when (mode) {
+                "DAILY" -> if (!progress.hasAlreadyAwardedToday(GamificationEngine.REASON_QUIZ_COMPLETION))
+                    progress.awardXp(GamificationEngine.XP_QUIZ_COMPLETION_BONUS, GamificationEngine.REASON_QUIZ_COMPLETION, state.attemptId.toString())
+                "BRAIN_WORKOUT" -> if (!progress.hasAlreadyAwardedToday(GamificationEngine.REASON_BRAIN_WORKOUT))
+                    progress.awardXp(GamificationEngine.XP_BRAIN_WORKOUT, GamificationEngine.REASON_BRAIN_WORKOUT, state.attemptId.toString())
+                "WEEKLY_CHALLENGE" -> {
+                    val week = "${today.get(WeekFields.ISO.weekBasedYear())}-W${today.get(WeekFields.ISO.weekOfWeekBasedYear())}"
+                    if (!progress.hasAlreadyAwardedForContent(GamificationEngine.REASON_WEEKLY_CHALLENGE, week))
+                        progress.awardXp(GamificationEngine.XP_WEEKLY_CHALLENGE, GamificationEngine.REASON_WEEKLY_CHALLENGE, week)
+                }
+            }
 
             val isPerfect = state.correctCount == state.totalQuestions && state.totalQuestions > 0
-            if (isPerfect) {
-                container.progressRepository.awardXp(GamificationEngine.XP_PERFECT_SCORE_BONUS, GamificationEngine.REASON_PERFECT_SCORE, state.attemptId.toString())
+            if (isPerfect && !state.isTwoPlayer) {
+                progress.awardXp(GamificationEngine.XP_PERFECT_SCORE_BONUS, GamificationEngine.REASON_PERFECT_SCORE, state.attemptId.toString())
             }
-
-            if (categoryId != null) {
-                container.progressRepository.earnPassportStamp(categoryId)
-            }
+            if (categoryId != null && mode == "TOPIC" && isPerfect) progress.earnPassportStamp(categoryId)
 
             evaluateAchievements(isPerfect)
-
-            _uiState.value = state.copy(isFinished = true)
+            _uiState.value = _uiState.value.copy(isFinished = true)
         }
     }
 

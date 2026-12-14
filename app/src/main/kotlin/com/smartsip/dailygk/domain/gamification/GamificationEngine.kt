@@ -12,9 +12,13 @@ package com.smartsip.dailygk.domain.gamification
 object GamificationEngine {
 
     // ---- XP awards -----------------------------------------------------------------------
-    const val XP_DAILY_FACT_READ = 10
-    const val XP_PER_CORRECT_ANSWER = 5
-    const val XP_QUIZ_COMPLETION_BONUS = 15
+    const val XP_DAILY_FACT_READ = 5
+    const val XP_PER_CORRECT_ANSWER = 10
+    const val XP_QUIZ_COMPLETION_BONUS = 25 // Daily Quiz completion
+    const val XP_BRAIN_WORKOUT = 30
+    const val XP_WEEKLY_CHALLENGE = 100
+    const val REASON_BRAIN_WORKOUT = "brain_workout"
+    const val REASON_WEEKLY_CHALLENGE = "weekly_challenge"
     const val XP_PERFECT_SCORE_BONUS = 50
     const val XP_ACHIEVEMENT_UNLOCK_BONUS = 25
 

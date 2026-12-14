@@ -292,7 +292,11 @@ T = {
  "SmartSip మీ డేటాను ఈ పరికరంలో మాత్రమే నిల్వ చేస్తుంది. దీనికి ఖాతా అవసరం లేదు, ఇంటర్నెట్ అనుమతి అడగదు, ఎలాంటి ప్రకటనలు లేదా అనలిటిక్స్/ట్రాకింగ్ కోడ్ లేదు, మీ ఏ సమాచారాన్నీ ఏ సర్వర్‌కూ పంపదు. నోటిఫికేషన్ అనుమతి రోజువారీ వాస్తవాన్ని గుర్తు చేయడానికి మాత్రమే. బ్యాకప్ మరియు దిగుమతి మీరు ఎంచుకున్న ఫైళ్లను మాత్రమే ఉపయోగిస్తాయి. మీ అభ్యాస పురోగతిని సెట్టింగ్‌లలో ఎప్పుడైనా తొలగించవచ్చు.",
  "SmartSip आपका डेटा केवल इसी डिवाइस पर रखता है। इसके लिए खाते की ज़रूरत नहीं है, यह इंटरनेट अनुमति नहीं माँगता, इसमें कोई विज्ञापन या एनालिटिक्स/ट्रैकिंग कोड नहीं है और यह आपकी कोई जानकारी किसी सर्वर को नहीं भेजता। सूचना की अनुमति केवल दैनिक तथ्य याद दिलाने के लिए है। बैकअप और आयात केवल वे फ़ाइलें उपयोग करते हैं जो आप चुनते हैं। आप सेटिंग्स में कभी भी अपनी सीखने की प्रगति हटा सकते हैं।"),
 }
+T["quiz_mode_brain_desc"] = ("5 பொது அறிவு கேள்விகள் + 1 தர்க்கக் கேள்வி + ஒரு தகவல்","5 GK ప్రశ్నలు + 1 తర్క ప్రశ్న + ఒక వాస్తవం","5 GK प्रश्न + 1 तर्क प्रश्न + एक तथ्य")
+T["quiz_mode_fact_myth_desc"] = ("இது உண்மையா அல்லது கட்டுக்கதையா?","ఇది వాస్తవమా లేక అపోహా?","यह तथ्य है या मिथक?")
 NEW_EN = {
+ "quiz_mode_brain_desc": "5 GK questions + 1 logic question + 1 fact",
+ "quiz_mode_fact_myth_desc": "Is it a fact or a myth?",
  "saved_tab_facts": "Facts",
  "saved_tab_questions": "Questions",
  "privacy_policy_body": "SmartSip stores your data only on this device. It needs no account, requests no internet permission, includes no ads or analytics/tracking code, and sends none of your information to any server. The notification permission is used only to remind you of the daily fact. Backup and import use only the files you choose. You can delete your learning progress at any time in Settings.",

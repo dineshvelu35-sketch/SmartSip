@@ -1,20 +1,27 @@
 package com.smartsip.dailygk.ui.screens.quiz
 
-import androidx.compose.foundation.background
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -23,21 +30,28 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.smartsip.dailygk.AppContainer
 import com.smartsip.dailygk.R
+import com.smartsip.dailygk.util.Feedback
 
 @Composable
 fun QuizPlayScreen(
@@ -53,10 +67,19 @@ fun QuizPlayScreen(
     ),
 ) {
     val state by viewModel.uiState.collectAsState()
+    val context = LocalContext.current
+    val soundOn by container.userPreferencesRepository.soundEnabled.collectAsState(initial = true)
+    val hapticsOn by container.userPreferencesRepository.hapticsEnabled.collectAsState(initial = true)
+    var confirmExit by remember { mutableStateOf(false) }
 
-    LaunchedEffect(state.isFinished) {
-        if (state.isFinished) onFinished(state.attemptId)
+    LaunchedEffect(state.isFinished) { if (state.isFinished) onFinished(state.attemptId) }
+    LaunchedEffect(state.answerEventId) {
+        if (state.answerEventId > 0) Feedback.answer(context, state.lastAnswerCorrect, soundOn, hapticsOn)
     }
+
+    // Leaving mid-quiz asks first; the timer is paused while the dialog is open.
+    val requestExit = { viewModel.pause(); confirmExit = true }
+    BackHandler(enabled = !state.isLoading && !state.noQuestionsAvailable) { requestExit() }
 
     Scaffold(
         topBar = {
@@ -66,15 +89,25 @@ fun QuizPlayScreen(
                         Text(stringResource(R.string.quiz_question_counter, state.currentIndex + 1, state.totalQuestions))
                     }
                 },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, contentDescription = null) } },
+                navigationIcon = {
+                    IconButton(onClick = { if (state.isLoading || state.noQuestionsAvailable) onBack() else requestExit() }) {
+                        Icon(Icons.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
+                    }
+                },
                 actions = {
+                    state.timeLeftSeconds?.let {
+                        Text(stringResource(R.string.quiz_time_left, it), fontWeight = FontWeight.Bold, modifier = Modifier.padding(end = 8.dp))
+                    }
                     if (state.mode == "SURVIVAL") {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = 12.dp)) {
-                            Icon(Icons.Filled.Favorite, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = 8.dp)) {
+                            Icon(Icons.Filled.Favorite, contentDescription = stringResource(R.string.quiz_lives_left, state.livesRemaining), tint = MaterialTheme.colorScheme.error)
                             Text(" ${state.livesRemaining}", fontWeight = FontWeight.Bold)
                         }
                     }
-                }
+                    if (!state.isLoading && !state.noQuestionsAvailable && !state.isAnswered) {
+                        IconButton(onClick = viewModel::pause) { Icon(Icons.Filled.Pause, contentDescription = stringResource(R.string.quiz_pause)) }
+                    }
+                },
             )
         }
     ) { padding ->
@@ -83,50 +116,79 @@ fun QuizPlayScreen(
             state.noQuestionsAvailable -> Box(Modifier.fillMaxSize().padding(padding).padding(24.dp), contentAlignment = Alignment.Center) {
                 Text(stringResource(R.string.search_no_results), style = MaterialTheme.typography.bodyLarge)
             }
-            else -> QuizQuestionBody(state, padding, viewModel)
+            state.isPaused && !confirmExit -> PausedOverlay(padding, onResume = viewModel::resume)
+            else -> QuizQuestionBody(state, padding, viewModel, mode)
+        }
+    }
+
+    if (confirmExit) {
+        AlertDialog(
+            onDismissRequest = { confirmExit = false; viewModel.resume() },
+            title = { Text(stringResource(R.string.quiz_exit_confirm_title)) },
+            text = { Text(stringResource(R.string.quiz_exit_confirm_body)) },
+            confirmButton = { TextButton(onClick = { confirmExit = false; onBack() }) { Text(stringResource(R.string.common_confirm)) } },
+            dismissButton = { TextButton(onClick = { confirmExit = false; viewModel.resume() }) { Text(stringResource(R.string.quiz_resume)) } },
+        )
+    }
+}
+
+@Composable
+private fun PausedOverlay(padding: PaddingValues, onResume: () -> Unit) {
+    Column(Modifier.fillMaxSize().padding(padding), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(stringResource(R.string.quiz_paused_title), style = MaterialTheme.typography.headlineMedium)
+        Spacer(Modifier.padding(12.dp))
+        Button(onClick = onResume) {
+            Icon(Icons.Filled.PlayArrow, contentDescription = null)
+            Text(stringResource(R.string.quiz_resume), modifier = Modifier.padding(start = 8.dp))
         }
     }
 }
 
 @Composable
-private fun QuizQuestionBody(state: QuizPlayUiState, padding: androidx.compose.foundation.layout.PaddingValues, viewModel: QuizPlayViewModel) {
+private fun QuizQuestionBody(state: QuizPlayUiState, padding: PaddingValues, viewModel: QuizPlayViewModel, mode: String) {
     val rendered = state.rendered ?: return
-    Column(modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
+    val context = LocalContext.current
+    Column(modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp).verticalScroll(rememberScrollState())) {
         LinearProgressIndicator(
             progress = { (state.currentIndex + 1).toFloat() / state.totalQuestions.coerceAtLeast(1) },
             modifier = Modifier.fillMaxWidth(),
         )
-
         if (state.isTwoPlayer) {
             Text(
-                text = "Player ${state.currentPlayer}",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
+                text = "P${state.currentPlayer}",
+                style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(top = 8.dp),
             )
         }
-
-        Row(modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text("${stringResource(R.string.quiz_result_score)}: ${state.score}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            IconButton(onClick = viewModel::toggleBookmarkCurrentQuestion) {
-                Icon(Icons.Filled.BookmarkBorder, contentDescription = stringResource(R.string.common_bookmark))
+            var bookmarked by remember(rendered.question.id) { mutableStateOf(false) }
+            IconButton(onClick = { bookmarked = !bookmarked; viewModel.toggleBookmarkCurrentQuestion() }) {
+                Icon(if (bookmarked) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder, contentDescription = stringResource(R.string.common_bookmark))
             }
         }
 
-        Card(modifier = Modifier.fillMaxWidth()) {
-            Text(
-                text = rendered.promptText,
-                style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.padding(20.dp),
-            )
+        if (mode == "FACT_OR_MYTH") {
+            Text(stringResource(R.string.fact_or_myth_title), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
         }
-
-        androidx.compose.foundation.layout.Spacer(Modifier.padding(8.dp))
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(20.dp)) {
+                rendered.question.imageAssetName?.takeIf { it.isNotBlank() }?.let {
+                    // Picture questions use Unicode flag emoji (no licensed images are bundled).
+                    Text(it, style = MaterialTheme.typography.displayLarge, modifier = Modifier.padding(bottom = 8.dp))
+                }
+                Text(rendered.promptText, style = MaterialTheme.typography.headlineSmall)
+            }
+        }
+        Spacer(Modifier.padding(8.dp))
 
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             rendered.options.forEachIndexed { index, optionText ->
+                val label = if (mode == "FACT_OR_MYTH" && rendered.question.type == "TRUE_FALSE") {
+                    if (rendered.originalIndices.getOrNull(index) == 0) stringResource(R.string.fact_or_myth_fact) else stringResource(R.string.fact_or_myth_myth)
+                } else optionText
                 AnswerOption(
-                    text = optionText,
+                    text = label,
                     isSelected = state.selectedOptionIndex == index,
                     isCorrect = index == rendered.correctDisplayIndex,
                     isAnswered = state.isAnswered,
@@ -135,19 +197,23 @@ private fun QuizQuestionBody(state: QuizPlayUiState, padding: androidx.compose.f
             }
         }
 
-        androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
-
         if (state.isAnswered) {
+            if (state.timeLeftSeconds == 0 && state.selectedOptionIndex == -1) {
+                Text("⏱ 0", color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 8.dp))
+            }
             rendered.explanationText?.let {
                 Text(
                     text = "${stringResource(R.string.answer_explanation)}: $it",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(bottom = 12.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(top = 12.dp),
                 )
             }
-            Button(onClick = viewModel::nextQuestion, modifier = Modifier.fillMaxWidth()) {
+            Button(onClick = viewModel::nextQuestion, modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) {
                 Text(stringResource(R.string.common_next))
+            }
+        } else if (mode == "PRACTICE") {
+            OutlinedButton(onClick = viewModel::skip, modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) {
+                Text(stringResource(R.string.quiz_skip))
             }
         }
     }
@@ -158,14 +224,20 @@ private fun AnswerOption(text: String, isSelected: Boolean, isCorrect: Boolean, 
     val containerColor = when {
         !isAnswered -> MaterialTheme.colorScheme.surfaceVariant
         isCorrect -> MaterialTheme.colorScheme.tertiaryContainer
-        isSelected && !isCorrect -> MaterialTheme.colorScheme.errorContainer
+        isSelected -> MaterialTheme.colorScheme.errorContainer
         else -> MaterialTheme.colorScheme.surfaceVariant
+    }
+    // Correct/incorrect is also shown with symbols so it never relies on colour alone.
+    val prefix = when {
+        isAnswered && isCorrect -> "✓  "
+        isAnswered && isSelected -> "✗  "
+        else -> ""
     }
     Card(
         modifier = Modifier.fillMaxWidth().clickable(enabled = !isAnswered, onClick = onClick),
         colors = CardDefaults.cardColors(containerColor = containerColor),
         shape = RoundedCornerShape(12.dp),
     ) {
-        Text(text = text, modifier = Modifier.fillMaxWidth().padding(16.dp), style = MaterialTheme.typography.bodyLarge)
+        Text(text = prefix + text, modifier = Modifier.fillMaxWidth().padding(16.dp), style = MaterialTheme.typography.bodyLarge)
     }
 }

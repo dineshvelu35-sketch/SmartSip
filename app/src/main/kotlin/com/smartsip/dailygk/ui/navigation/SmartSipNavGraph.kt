@@ -46,6 +46,8 @@ import com.smartsip.dailygk.ui.screens.languageselect.LanguageSelectScreen
 import com.smartsip.dailygk.ui.screens.mistakes.MistakesScreen
 import com.smartsip.dailygk.ui.screens.onboarding.OnboardingScreen
 import com.smartsip.dailygk.ui.screens.profile.ProfileScreen
+import com.smartsip.dailygk.ui.screens.quiz.AnswerReviewScreen
+import com.smartsip.dailygk.ui.screens.quiz.DifficultySelectScreen
 import com.smartsip.dailygk.ui.screens.quiz.QuizCategoryPickerScreen
 import com.smartsip.dailygk.ui.screens.quiz.QuizMockTestPickerScreen
 import com.smartsip.dailygk.ui.screens.quiz.QuizModeSelectScreen
@@ -112,6 +114,7 @@ fun SmartSipNavGraph(container: AppContainer, startAtOnboarding: Boolean) {
                     onStartDailyQuiz = { navController.navigate(Routes.quizPlay("DAILY")) },
                     onCategoryClick = { navController.navigate(Routes.categoryDetail(it)) },
                     onExplore = { navController.navigateToTab(Routes.EXPLORE) },
+                    onBrainWorkout = { navController.navigate(Routes.quizPlay("BRAIN_WORKOUT")) },
                     onWordOfDay = { navController.navigate(Routes.WORD_OF_DAY) },
                     onOnThisDay = { navController.navigate(Routes.CALENDAR) },
                     onSurpriseMe = {
@@ -128,13 +131,29 @@ fun SmartSipNavGraph(container: AppContainer, startAtOnboarding: Boolean) {
                     when (mode) {
                         "TOPIC" -> navController.navigate(Routes.QUIZ_CATEGORY_PICKER)
                         "MOCK_TEST" -> navController.navigate(Routes.QUIZ_MOCK_TEST_PICKER)
+                        "QUICK", "RAPID_FIRE", "SURVIVAL", "MIXED", "PRACTICE" -> navController.navigate(Routes.difficultySelect(mode))
                         else -> navController.navigate(Routes.quizPlay(mode))
                     }
                 })
             }
             composable(Routes.QUIZ_CATEGORY_PICKER) {
                 QuizCategoryPickerScreen(container, onBack = { navController.popBackStack() }, onCategoryChosen = {
-                    navController.navigate(Routes.quizPlay("TOPIC", categoryId = it))
+                    navController.navigate(Routes.difficultySelect("TOPIC", it))
+                })
+            }
+            composable(
+                Routes.DIFFICULTY_SELECT,
+                arguments = listOf(
+                    navArgument("mode") { type = NavType.StringType },
+                    navArgument("categoryId") { type = NavType.StringType; defaultValue = "" },
+                ),
+            ) { entry ->
+                val mode = entry.arguments?.getString("mode").orEmpty()
+                val cat = entry.arguments?.getString("categoryId")?.takeIf { it.isNotBlank() }
+                DifficultySelectScreen(onBack = { navController.popBackStack() }, onChosen = { d ->
+                    navController.navigate(Routes.quizPlay(mode, categoryId = cat, difficulty = d)) {
+                        popUpTo(Routes.DIFFICULTY_SELECT) { inclusive = true }
+                    }
                 })
             }
             composable(Routes.QUIZ_MOCK_TEST_PICKER) {
@@ -171,7 +190,14 @@ fun SmartSipNavGraph(container: AppContainer, startAtOnboarding: Boolean) {
                     container = container,
                     attemptId = entry.arguments?.getLong("attemptId") ?: 0L,
                     onDone = { navController.popBackStack(Routes.QUIZ_MODE_SELECT, inclusive = false) },
+                    onReview = { navController.navigate(Routes.quizReview(entry.arguments?.getLong("attemptId") ?: 0L)) },
+                    onRetryIncorrect = {
+                        navController.navigate(Routes.quizPlay("RETRY_INCORRECT", mockTestId = (entry.arguments?.getLong("attemptId") ?: 0L).toString()))
+                    },
                 )
+            }
+            composable(Routes.QUIZ_REVIEW, arguments = listOf(navArgument("attemptId") { type = NavType.LongType })) { entry ->
+                AnswerReviewScreen(container, entry.arguments?.getLong("attemptId") ?: 0L, onBack = { navController.popBackStack() })
             }
             composable(Routes.EXPLORE) {
                 ExploreScreen(container, onCategoryClick = { navController.navigate(Routes.categoryDetail(it)) })
@@ -181,7 +207,7 @@ fun SmartSipNavGraph(container: AppContainer, startAtOnboarding: Boolean) {
                 CategoryDetailScreen(
                     container = container, categoryId = id,
                     onBack = { navController.popBackStack() },
-                    onStartCategoryQuiz = { navController.navigate(Routes.quizPlay("TOPIC", categoryId = it)) },
+                    onStartCategoryQuiz = { navController.navigate(Routes.difficultySelect("TOPIC", it)) },
                     onOpenFlashcards = { navController.navigate(Routes.flashcards(it)) },
                 )
             }

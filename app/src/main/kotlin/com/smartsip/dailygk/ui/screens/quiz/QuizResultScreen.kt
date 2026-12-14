@@ -7,6 +7,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import com.smartsip.dailygk.ui.components.textFor
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
@@ -32,11 +35,24 @@ import com.smartsip.dailygk.data.local.entity.QuizAttemptEntity
 import com.smartsip.dailygk.domain.gamification.GamificationEngine
 
 @Composable
-fun QuizResultScreen(container: AppContainer, attemptId: Long, onDone: () -> Unit) {
+fun QuizResultScreen(
+    container: AppContainer,
+    attemptId: Long,
+    onDone: () -> Unit,
+    onReview: () -> Unit,
+    onRetryIncorrect: () -> Unit,
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val language = com.smartsip.dailygk.ui.components.rememberLanguage(container)
+    var workoutFact by remember { mutableStateOf<String?>(null) }
     var attempt by remember { mutableStateOf<QuizAttemptEntity?>(null) }
 
     LaunchedEffect(attemptId) {
         attempt = container.database.quizDao().getAttempt(attemptId)
+        if (attempt?.mode == "BRAIN_WORKOUT") {
+            // Daily Brain Workout = 5 GK questions + 1 reasoning question + 1 interesting fact.
+            workoutFact = container.contentRepository.getRandomFact(language)?.let { it.textFor(language) }
+        }
     }
 
     Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.quiz_result_title)) }) }) { padding ->
@@ -49,7 +65,7 @@ fun QuizResultScreen(container: AppContainer, attemptId: Long, onDone: () -> Uni
         val accuracy = if (a.totalQuestions > 0) (a.correctCount * 100 / a.totalQuestions) else 0
 
         Column(
-            modifier = Modifier.fillMaxSize().padding(padding).padding(24.dp),
+            modifier = Modifier.fillMaxSize().padding(padding).padding(24.dp).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Card(modifier = Modifier.fillMaxWidth()) {
@@ -82,8 +98,34 @@ fun QuizResultScreen(container: AppContainer, attemptId: Long, onDone: () -> Uni
                 }
             }
 
-            androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+            workoutFact?.let {
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp)) {
+                        Text(stringResource(R.string.home_daily_gk_card_title), style = MaterialTheme.typography.labelLarge)
+                        Text(it, style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            }
+            if (a.mode == "BRAIN_WORKOUT") Text(stringResource(R.string.brain_workout_complete), fontWeight = FontWeight.Bold)
 
+            androidx.compose.foundation.layout.Spacer(Modifier.padding(8.dp))
+
+            OutlinedButton(onClick = onReview, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.quiz_result_review_answers)) }
+            if (a.totalQuestions - a.correctCount > 0 && a.mode != "TWO_PLAYER") {
+                OutlinedButton(onClick = onRetryIncorrect, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.quiz_result_retry_incorrect)) }
+            }
+            OutlinedButton(
+                onClick = {
+                    val text = "${context.getString(R.string.app_full_title)}\n" +
+                        "${context.getString(R.string.quiz_result_score)}: ${a.score} · ${context.getString(R.string.quiz_result_accuracy)}: $accuracy%\n" +
+                        context.getString(R.string.app_tagline)
+                    val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                        type = "text/plain"; putExtra(android.content.Intent.EXTRA_TEXT, text)
+                    }
+                    context.startActivity(android.content.Intent.createChooser(send, null))
+                },
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text(stringResource(R.string.quiz_result_share)) }
             Button(onClick = onDone, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.common_done))
             }

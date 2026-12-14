@@ -65,6 +65,7 @@ fun HomeScreen(
     onStartDailyQuiz: () -> Unit,
     onCategoryClick: (String) -> Unit,
     onExplore: () -> Unit,
+    onBrainWorkout: () -> Unit,
     onWordOfDay: () -> Unit,
     onOnThisDay: () -> Unit,
     onSurpriseMe: () -> Unit,
@@ -126,6 +127,10 @@ fun HomeScreen(
                 OutlinedButton(onClick = onSurpriseMe, modifier = Modifier.weight(1f)) {
                     Text(stringResource(R.string.home_surprise_me), maxLines = 1)
                 }
+            }
+
+            OutlinedButton(onClick = onBrainWorkout, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.home_brain_workout))
             }
 
             Text(

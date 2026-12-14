@@ -349,4 +349,6 @@
     <string name="saved_tab_facts">Facts</string>
     <string name="saved_tab_questions">Questions</string>
     <string name="privacy_policy_body">SmartSip stores your data only on this device. It needs no account, requests no internet permission, includes no ads or analytics/tracking code, and sends none of your information to any server. The notification permission is used only to remind you of the daily fact. Backup and import use only the files you choose. You can delete your learning progress at any time in Settings.</string>
+    <string name="quiz_mode_brain_desc">5 GK questions + 1 logic question + 1 fact</string>
+    <string name="quiz_mode_fact_myth_desc">Is it a fact or a myth?</string>
 </resources>

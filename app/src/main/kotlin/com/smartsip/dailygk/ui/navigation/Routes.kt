@@ -22,6 +22,12 @@ object Routes {
         return "$base?${params.joinToString("&")}"
     }
 
+    const val DIFFICULTY_SELECT = "difficulty/{mode}?categoryId={categoryId}"
+    fun difficultySelect(mode: String, categoryId: String? = null) = "difficulty/$mode?categoryId=${categoryId.orEmpty()}"
+
+    const val QUIZ_REVIEW = "quiz_review/{attemptId}"
+    fun quizReview(attemptId: Long) = "quiz_review/$attemptId"
+
     const val QUIZ_CATEGORY_PICKER = "quiz_category_picker"
     const val QUIZ_MOCK_TEST_PICKER = "quiz_mock_test_picker"
 

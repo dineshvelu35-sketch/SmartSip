@@ -14,6 +14,8 @@ import androidx.compose.material.icons.filled.CalendarViewWeek
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.Lightbulb
+import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Shuffle
@@ -50,6 +52,8 @@ private val quizModes = listOf(
     QuizModeItem("MOCK_TEST", R.string.quiz_mode_mock, R.string.quiz_mode_mock_desc, Icons.Filled.MenuBook),
     QuizModeItem("PRACTICE", R.string.quiz_mode_practice, R.string.quiz_mode_practice_desc, Icons.Filled.SelfImprovement),
     QuizModeItem("TWO_PLAYER", R.string.quiz_mode_two_player, R.string.quiz_mode_two_player_desc, Icons.Filled.Groups),
+    QuizModeItem("BRAIN_WORKOUT", R.string.brain_workout_title, R.string.quiz_mode_brain_desc, Icons.Filled.Memory),
+    QuizModeItem("FACT_OR_MYTH", R.string.fact_or_myth_title, R.string.quiz_mode_fact_myth_desc, Icons.Filled.Lightbulb),
     QuizModeItem("WEEKLY_CHALLENGE", R.string.quiz_mode_weekly, R.string.quiz_mode_weekly_desc, Icons.Filled.CalendarViewWeek),
 )
 

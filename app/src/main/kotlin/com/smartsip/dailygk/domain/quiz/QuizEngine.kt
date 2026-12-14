@@ -18,6 +18,8 @@ object QuizEngine {
         val correctDisplayIndex: Int,
         val explanationText: String?,
         val isTranslatedIntoSelectedLanguage: Boolean,
+        /** For each on-screen position, the index of that option in the stored (unshuffled) order. */
+        val originalIndices: List<Int> = emptyList(),
     )
 
     /**
@@ -44,6 +46,7 @@ object QuizEngine {
             correctDisplayIndex = newCorrectIndex,
             explanationText = explanationText,
             isTranslatedIntoSelectedLanguage = isTranslated,
+            originalIndices = indices.toList(),
         )
     }
 
