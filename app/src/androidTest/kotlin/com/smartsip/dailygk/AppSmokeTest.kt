@@ -6,6 +6,8 @@ import org.junit.rules.RuleChain
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.printToString
 import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.smartsip.dailygk.TestSupport.clickableText
@@ -70,7 +72,7 @@ class AppSmokeTest {
                 compose.clickableText(next).performClick(); compose.waitForIdle()
             }
         }
-        error("quiz did not reach the result screen")
+        error("quiz did not reach the result screen. UI tree:\n" + compose.onRoot().printToString(maxDepth = 8).take(3000))
     }
 
     @Test fun rapidFireTimerPauseAndResume() {
