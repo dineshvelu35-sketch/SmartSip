@@ -14,4 +14,6 @@ echo "=== APP LOG (our process only, warnings and errors) ==="
 for pid in $(grep -o "Start proc [0-9]*:com.smartsip.dailygk.debug" build-artifacts/logcat.txt | grep -o "[0-9]*:" | tr -d ':' | sort -u); do
   grep -E "\( *$pid\)" build-artifacts/logcat.txt | grep -E " [EWF]/| I/(System.err|AndroidRuntime|DatabaseSeeder)" | grep -v "ziparchive" | cut -c1-300 | head -60
 done
+echo "=== PROCESS/ACTIVITY STARTS ==="
+grep -E "Start proc .*smartsip|START u0.*smartsip|Displayed com.smartsip|ActivityTaskManager.*smartsip|Force stopping com.smartsip|Killing .*smartsip|Process .*smartsip.* has died" build-artifacts/logcat.txt | cut -c1-320 | head -40
 exit $status
