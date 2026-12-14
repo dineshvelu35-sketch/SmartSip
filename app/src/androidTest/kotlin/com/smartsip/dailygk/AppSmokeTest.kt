@@ -6,6 +6,8 @@ import org.junit.rules.RuleChain
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.printToString
 import androidx.lifecycle.Lifecycle
@@ -49,10 +51,13 @@ class AppSmokeTest {
     /** Plays every direct quiz mode through to the result screen (answers are clicked, Next pressed). */
     @Test fun quizModesCompleteAndShowResult() {
         run {
-            val direct = listOf(R.string.quiz_mode_daily, R.string.quiz_mode_true_false, R.string.quiz_mode_picture, R.string.quiz_mode_weekly)
+            val direct = listOf(R.string.quiz_mode_daily, R.string.quiz_mode_true_false, R.string.quiz_mode_picture, R.string.quiz_mode_weekly,
+                R.string.brain_workout_title, R.string.fact_or_myth_title)
             for (mode in direct) {
                 compose.tab(en, R.string.nav_quiz)
-                compose.clickableText(TestSupport.str(en, mode)).performClick()
+                val title = TestSupport.str(en, mode)
+                compose.onNode(androidx.compose.ui.test.hasScrollAction()).performScrollToNode(hasText(title))
+                compose.clickableText(title).performClick()
                 finishQuiz()
                 compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
                 compose.waitForIdle()
