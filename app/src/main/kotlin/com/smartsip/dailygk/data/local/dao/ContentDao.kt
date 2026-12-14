@@ -201,6 +201,9 @@ interface MockTestDao {
     )
     suspend fun getQuestionsForTest(mockTestId: String): List<QuestionEntity>
 
+    @Query("DELETE FROM mock_test_questions")
+    suspend fun clearCrossRefs()
+
     @Query("SELECT COUNT(*) FROM mock_tests")
     suspend fun count(): Int
 }

@@ -113,6 +113,48 @@ def main() -> int:
                 fail(f"PICTURE_MCQ question '{q['id']}' has no imageAssetName")
             all_questions.append(q)
 
+
+    # ---- 2b. Quality gates: duplicates, option sanity, translation completeness ----
+    import re as _re
+    norm = lambda t: _re.sub(r"[^a-z0-9]+", " ", t.lower()).strip()
+    seen_q, seen_f, dropped = set(), set(), []
+    clean_q = []
+    for q in all_questions:
+        q.setdefault("type", "STANDARD_MCQ")
+        key = norm(q["questionEn"]) + "|" + str(q.get("imageAssetName", ""))
+        if key in seen_q:
+            dropped.append(("question", q["id"])); continue
+        seen_q.add(key)
+        if q["type"] != "TRUE_FALSE":
+            opts = [norm(q[f"option{L}En"]) for L in "ABCD"]
+            if len(set(opts)) != 4:
+                fail(f"Question '{q['id']}' has duplicate answer options")
+        for lang in ("Ta", "Te", "Hi"):
+            if not q.get(f"question{lang}", "").strip():
+                fail(f"Question '{q['id']}' missing question{lang}")
+            if not q.get(f"explanation{lang}", "").strip() and q.get("explanationEn"):
+                fail(f"Question '{q['id']}' missing explanation{lang}")
+            n = 2 if q["type"] == "TRUE_FALSE" else 4
+            for L in "ABCD"[:n]:
+                if not str(q.get(f"option{L}{lang}", "")).strip():
+                    fail(f"Question '{q['id']}' missing option{L}{lang}")
+            q.setdefault(f"status{lang}", "machine_assisted_unverified")
+        clean_q.append(q)
+    clean_f = []
+    for f in all_facts:
+        key = norm(f["textEn"])
+        if key in seen_f:
+            dropped.append(("fact", f["id"])); continue
+        seen_f.add(key)
+        for lang in ("Ta", "Te", "Hi"):
+            if not f.get(f"text{lang}", "").strip():
+                fail(f"Fact '{f['id']}' missing text{lang}")
+            f.setdefault(f"status{lang}", "machine_assisted_unverified")
+        clean_f.append(f)
+    if dropped:
+        print(f"NOTE: dropped {len(dropped)} duplicate items: {dropped[:10]}")
+    all_questions, all_facts = clean_q, clean_f
+
     # ---- 3. Historical events ----
     he_path = SRC / "historical_events.json"
     all_events: list[dict] = []

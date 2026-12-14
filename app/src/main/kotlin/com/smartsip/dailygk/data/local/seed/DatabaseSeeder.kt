@@ -27,7 +27,7 @@ class DatabaseSeeder(private val context: Context, private val db: AppDatabase) 
     companion object {
         private const val TAG = "DatabaseSeeder"
         private const val BASE_PACK_KEY = "base_content"
-        const val BASE_PACK_VERSION = 1
+        const val BASE_PACK_VERSION = 2
     }
 
     suspend fun seedIfNeeded() {
@@ -36,6 +36,9 @@ class DatabaseSeeder(private val context: Context, private val db: AppDatabase) 
             return
         }
         Log.i(TAG, "Seeding base content pack v$BASE_PACK_VERSION")
+        // Bundled mock tests are regenerated per version; drop stale links so old and new questions never mix.
+        // User progress (attempts, bookmarks, XP, streaks) lives in separate tables and is untouched.
+        db.mockTestDao().clearCrossRefs()
         importFromAssetsDir("content")
         db.contentVersionDao().upsert(
             ContentVersionEntity(BASE_PACK_KEY, BASE_PACK_VERSION, System.currentTimeMillis())
