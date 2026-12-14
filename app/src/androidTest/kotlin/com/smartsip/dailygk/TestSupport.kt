@@ -14,6 +14,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.smartsip.dailygk.data.model.AppThemeMode
 import com.smartsip.dailygk.data.model.Language
 import kotlinx.coroutines.runBlocking
+import org.junit.rules.ExternalResource
 import org.junit.rules.TestWatcher
 import org.junit.runner.Description
 import java.io.File
@@ -37,7 +38,6 @@ object TestSupport {
         container.databaseSeeder.seedIfNeeded()
     }
 
-    fun launch(): ActivityScenario<MainActivity> = ActivityScenario.launch(MainActivity::class.java)
 
     fun ComposeTestRule.clickableText(text: String): SemanticsNodeInteraction = onNode(hasText(text) and hasClickAction())
 
@@ -77,4 +77,9 @@ class FailureScreenshotRule : TestWatcher() {
             File(dir, "${description.className.substringAfterLast('.')}_${description.methodName}.png").outputStream().use { bmp?.compress(Bitmap.CompressFormat.PNG, 90, it) }
         }
     }
+}
+
+/** Sets preferences BEFORE the activity under test is launched (use as the outer rule of a RuleChain). */
+class PrefsRule(private val onboardingDone: Boolean = true) : ExternalResource() {
+    override fun before() { TestSupport.configure(Language.ENGLISH, AppThemeMode.LIGHT, onboardingDone) }
 }

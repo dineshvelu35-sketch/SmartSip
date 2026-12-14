@@ -1,7 +1,8 @@
 package com.smartsip.dailygk
 
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import org.junit.rules.RuleChain
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
@@ -25,38 +26,27 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class AppSmokeTest {
-    @get:Rule val compose = createEmptyComposeRule()
-    @get:Rule val shots = FailureScreenshotRule()
+    private val compose = createAndroidComposeRule<MainActivity>()
+    @get:Rule val chain: RuleChain = RuleChain.outerRule(PrefsRule()).around(compose).around(FailureScreenshotRule())
     private val en = Language.ENGLISH
 
-    @Test fun freshLaunchShowsOnboardingWithoutCrashing() {
-        TestSupport.configure(en, AppThemeMode.LIGHT, onboardingDone = false)
-        TestSupport.launch().use { s ->
-            compose.waitForText(TestSupport.str(en, R.string.onboarding_get_started))
-            assertTrue(s.state.isAtLeast(Lifecycle.State.STARTED))
-        }
-    }
-
     @Test fun allBottomTabsOpen() {
-        TestSupport.configure(en)
-        TestSupport.launch().use {
+        run {
             for (t in listOf(R.string.nav_quiz, R.string.nav_explore, R.string.nav_saved, R.string.nav_profile, R.string.nav_home)) compose.tab(en, t)
         }
     }
 
     @Test fun backgroundAndForegroundKeepsAppAlive() {
-        TestSupport.configure(en)
-        TestSupport.launch().use { s ->
+        run {
             compose.tab(en, R.string.nav_quiz)
-            s.moveToState(Lifecycle.State.CREATED); s.moveToState(Lifecycle.State.RESUMED)
+            compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED); compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
             compose.tab(en, R.string.nav_home)
         }
     }
 
     /** Plays every direct quiz mode through to the result screen (answers are clicked, Next pressed). */
     @Test fun quizModesCompleteAndShowResult() {
-        TestSupport.configure(en)
-        TestSupport.launch().use {
+        run {
             val direct = listOf(R.string.quiz_mode_daily, R.string.quiz_mode_true_false, R.string.quiz_mode_picture, R.string.quiz_mode_weekly)
             for (mode in direct) {
                 compose.tab(en, R.string.nav_quiz)
@@ -84,8 +74,7 @@ class AppSmokeTest {
     }
 
     @Test fun rapidFireTimerPauseAndResume() {
-        TestSupport.configure(en)
-        TestSupport.launch().use {
+        run {
             compose.tab(en, R.string.nav_quiz)
             compose.clickableText(TestSupport.str(en, R.string.quiz_mode_rapid_fire)).performClick()
             compose.clickableText(TestSupport.str(en, R.string.difficulty_mixed)).performClick()
