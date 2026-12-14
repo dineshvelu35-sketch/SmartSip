@@ -3,6 +3,9 @@
 set -u
 mkdir -p build-artifacts
 adb logcat -c
+# Emulator system apps (Pixel Launcher) can raise ANR dialogs that cover our screenshots; they are not app errors.
+adb shell settings put global hide_error_dialogs 1 || true
+adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1 || true
 ./gradlew --no-daemon connectedDebugAndroidTest
 status=$?
 adb logcat -d -v time > build-artifacts/logcat.txt 2>&1
