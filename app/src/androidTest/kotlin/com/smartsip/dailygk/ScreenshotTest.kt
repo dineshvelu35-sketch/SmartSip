@@ -54,6 +54,7 @@ class ScreenshotTest {
         TestSupport.configure(Language.TAMIL, AppThemeMode.LIGHT)
         compose.tab(Language.TAMIL, R.string.nav_quiz)
         compose.clickableText(TestSupport.str(Language.TAMIL, R.string.quiz_mode_quick)).performClick()
+        compose.clickableText(TestSupport.str(Language.TAMIL, R.string.difficulty_mixed)).performClick()
         compose.waitUntilSafe(20_000) { compose.onAllNodes(androidx.compose.ui.test.hasTestTag("answer_option")).fetchSemanticsNodes().isNotEmpty() }
         shot("06_quiz_question_ta")
     }
