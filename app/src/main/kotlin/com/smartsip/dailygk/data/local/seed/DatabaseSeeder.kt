@@ -8,7 +8,7 @@ import kotlinx.serialization.json.Json
 import java.io.IOException
 
 /**
- * Populates Room from the bundled assets/content/*.json packs the first time the app runs
+ * Populates Room from the bundled bundled JSON content packs under assets/content the first time the app runs
  * (or after a version bump), and exposes [importPack] so Settings > Data management >
  * "Import content pack" can add validated JSON packs at runtime without wiping existing
  * user progress — this is the "Content Expansion" feature from spec section 14.
