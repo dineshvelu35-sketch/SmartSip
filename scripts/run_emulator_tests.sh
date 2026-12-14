@@ -7,10 +7,7 @@ adb logcat -c
 status=$?
 adb logcat -d -v time > build-artifacts/logcat.txt 2>&1
 grep -n "FATAL EXCEPTION" -A25 build-artifacts/logcat.txt > build-artifacts/crashes.txt 2>&1 || true
-mkdir -p build-artifacts/screenshots
-for f in $(adb shell run-as com.smartsip.dailygk.debug ls files/screenshots 2>/dev/null | tr -d '\r'); do
-  adb exec-out run-as com.smartsip.dailygk.debug cat "files/screenshots/$f" > "build-artifacts/screenshots/$f" || true
-done
+adb pull /data/local/tmp/smartsip_screens build-artifacts/screenshots >/dev/null 2>&1 || true
 adb exec-out screencap -p > build-artifacts/final_screen.png 2>/dev/null || true
 echo "=== CRASHES (FATAL EXCEPTION) ==="; head -120 build-artifacts/crashes.txt
 echo "=== APP LOG (our process only, warnings and errors) ==="

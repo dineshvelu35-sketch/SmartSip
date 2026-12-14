@@ -70,15 +70,20 @@ object TestSupport {
     }
 }
 
+object Screens {
+    private const val DIR = "/data/local/tmp/smartsip_screens"
+    private fun shell(cmd: String) {
+        val pfd = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(cmd)
+        android.os.ParcelFileDescriptor.AutoCloseInputStream(pfd).use { it.readBytes() }   // blocks until the command ends
+    }
+    /** Shell-side screencap: the files survive the app being uninstalled when connectedAndroidTest finishes. */
+    fun capture(name: String) { shell("mkdir -p $DIR"); shell("screencap -p $DIR/$name.png") }
+}
+
 /** On failure: saves a screenshot where CI can `adb pull` it (logcat is collected by the workflow). */
 class FailureScreenshotRule : TestWatcher() {
     override fun failed(e: Throwable?, description: Description) {
-        runCatching {
-            val bmp: Bitmap? = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
-            val ctx: Context = ApplicationProvider.getApplicationContext()
-            val dir = File(ctx.filesDir, "screenshots").apply { mkdirs() }
-            File(dir, "${description.className.substringAfterLast('.')}_${description.methodName}.png").outputStream().use { bmp?.compress(Bitmap.CompressFormat.PNG, 90, it) }
-        }
+        runCatching { Screens.capture("FAIL_${description.className.substringAfterLast('.')}_${description.methodName}") }
     }
 }
 
