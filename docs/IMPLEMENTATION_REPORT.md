@@ -51,3 +51,10 @@ font size and reading speed; backup/restore (validated, transactional); JSON con
 ## Theme (spec §17)
 `isSystemInDarkTheme()` is called only inside `SmartSipTheme` and only when SYSTEM is selected; default is LIGHT. The six system×app theme combinations
 have **not** been manually tested on a device.
+
+## Fast-track update (content v2)
+- Content: 485 questions (340 MCQ, 119 True/False, 10 Rapid Fire, 16 flag-emoji picture), 395 facts of which 390 are daily facts, 24 historical events, 20 Word of the Day, 20 mock tests; all 30 categories; EN/TA/TE/HI on every record. Short of the 500-question target by 15; nothing was padded.
+- Duplicates (normalized English text) were dropped by the build script, and answer keys, option counts and translation completeness are validated. Factual accuracy was NOT independently reviewed. All TA/TE/HI text is machine-assisted and flagged "machine_assisted_unverified"; see translation_review_content.csv.
+- Quiz: Rapid Fire 15 s timer, pause/resume, Easy/Medium/Hard/Mixed selection, answer review, retry incorrect, sound and vibration, Daily Brain Workout, Fact or Myth. Verified only by CI compile + unit tests; not run on a device or emulator.
+- Notification: exact alarm (falls back to inexact if permission is denied), re-armed after boot and time changes. Not tested on a real device.
+- Existing installs re-seed bundled content (pack v2); user progress tables are untouched.
