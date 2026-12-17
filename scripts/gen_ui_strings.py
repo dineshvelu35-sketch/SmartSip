@@ -21,9 +21,13 @@ def fix_en(m):
 src = re.sub(r'<string name="([a-z0-9_]+)"([^>]*)>(.*?)</string>', fix_en, src, flags=re.S)
 
 # 2) add new English keys if missing
+# Apostrophes must be escaped in Android string resources (AAPT rejects a bare "'"), same as the
+# ta/te/hi writer below already does -- NEW_EN holds plain English text, this is the one place
+# that turns it into a valid resource.
 for k, v in NEW_EN.items():
     if f'name="{k}"' not in src:
-        src = src.replace("</resources>", f'    <string name="{k}">{escape(v)}</string>\n</resources>')
+        escaped = escape(v).replace("'", "\\'")
+        src = src.replace("</resources>", f'    <string name="{k}">{escaped}</string>\n</resources>')
 open(en_path, "w", encoding="utf-8").write(src)
 
 pairs = re.findall(r'<string name="([a-z0-9_]+)"([^>]*)>(.*?)</string>', src, flags=re.S)
