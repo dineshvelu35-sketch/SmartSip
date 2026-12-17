@@ -13,9 +13,15 @@ import com.smartsip.dailygk.data.model.AppThemeMode
 private val LightColors = lightColorScheme(
     primary = PrimaryIndigo,
     onPrimary = OnPrimaryWhite,
+    primaryContainer = PrimaryContainerLight,
+    onPrimaryContainer = OnPrimaryContainerLight,
     secondary = SecondaryPurple,
     onSecondary = OnPrimaryWhite,
     tertiary = AccentAmber,
+    // tertiaryContainer is repurposed app-wide as the "correct / unlocked / learned" state
+    // (quiz answers, achievements, calendar), so it is pinned to brand green, not amber.
+    tertiaryContainer = SuccessContainerLight,
+    onTertiaryContainer = OnSuccessContainerLight,
     background = LightBackground,
     onBackground = LightTextPrimary,
     surface = LightCard,
@@ -24,14 +30,20 @@ private val LightColors = lightColorScheme(
     onSurfaceVariant = LightTextSecondary,
     error = ErrorRed,
     onError = OnPrimaryWhite,
+    errorContainer = ErrorContainerLight,
+    onErrorContainer = OnErrorContainerLight,
 )
 
 private val DarkColors = darkColorScheme(
     primary = SecondaryPurple,
     onPrimary = OnPrimaryWhite,
+    primaryContainer = PrimaryContainerDark,
+    onPrimaryContainer = OnPrimaryContainerDark,
     secondary = AccentAmber,
     onSecondary = DarkBackground,
     tertiary = AccentAmber,
+    tertiaryContainer = SuccessContainerDark,
+    onTertiaryContainer = OnSuccessContainerDark,
     background = DarkBackground,
     onBackground = DarkTextPrimary,
     surface = DarkCard,
@@ -40,6 +52,8 @@ private val DarkColors = darkColorScheme(
     onSurfaceVariant = DarkTextSecondary,
     error = ErrorRed,
     onError = OnPrimaryWhite,
+    errorContainer = ErrorContainerDark,
+    onErrorContainer = OnErrorContainerDark,
 )
 
 /** Extra brand colors Material3's ColorScheme has no slot for, exposed via a CompositionLocal-free helper. */

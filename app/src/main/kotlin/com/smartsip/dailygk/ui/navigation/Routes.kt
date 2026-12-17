@@ -31,8 +31,8 @@ object Routes {
     const val QUIZ_CATEGORY_PICKER = "quiz_category_picker"
     const val QUIZ_MOCK_TEST_PICKER = "quiz_mock_test_picker"
 
-    const val QUIZ_RESULT = "quiz_result/{attemptId}"
-    fun quizResult(attemptId: Long) = "quiz_result/$attemptId"
+    const val QUIZ_RESULT = "quiz_result/{attemptId}?xp={xp}"
+    fun quizResult(attemptId: Long, xpEarned: Int = 0) = "quiz_result/$attemptId?xp=$xpEarned"
 
     const val CATEGORY_DETAIL = "category_detail/{categoryId}"
     fun categoryDetail(categoryId: String) = "category_detail/$categoryId"
@@ -47,5 +47,6 @@ object Routes {
     const val CALENDAR = "calendar"
     const val WORD_OF_DAY = "word_of_day"
     const val MISTAKES = "mistakes"
-    const val ABOUT = "about"
+    const val PRIVACY_POLICY = "privacy_policy"
+    const val EXPLORE_MORE_APPS = "explore_more_apps"
 }

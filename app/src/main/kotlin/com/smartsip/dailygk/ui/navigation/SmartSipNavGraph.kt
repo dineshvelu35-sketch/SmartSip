@@ -37,14 +37,15 @@ import com.smartsip.dailygk.AppContainer
 import com.smartsip.dailygk.R
 import com.smartsip.dailygk.ui.components.rememberLanguage
 import com.smartsip.dailygk.ui.components.textFor
-import com.smartsip.dailygk.ui.screens.about.AboutScreen
 import com.smartsip.dailygk.ui.screens.analytics.AnalyticsScreen
 import com.smartsip.dailygk.ui.screens.calendar.CalendarScreen
 import com.smartsip.dailygk.ui.screens.categorydetail.CategoryDetailScreen
 import com.smartsip.dailygk.ui.screens.explore.ExploreScreen
+import com.smartsip.dailygk.ui.screens.exploreapps.ExploreMoreAppsScreen
 import com.smartsip.dailygk.ui.screens.flashcards.FlashcardsScreen
 import com.smartsip.dailygk.ui.screens.home.HomeScreen
 import com.smartsip.dailygk.ui.screens.languageselect.LanguageSelectScreen
+import com.smartsip.dailygk.ui.screens.legal.PrivacyPolicyScreen
 import com.smartsip.dailygk.ui.screens.mistakes.MistakesScreen
 import com.smartsip.dailygk.ui.screens.onboarding.OnboardingScreen
 import com.smartsip.dailygk.ui.screens.profile.ProfileScreen
@@ -181,18 +182,49 @@ fun SmartSipNavGraph(container: AppContainer, startAtOnboarding: Boolean) {
                     difficulty = args?.getString("difficulty")?.takeIf { it.isNotBlank() },
                     mockTestId = args?.getString("mockTestId")?.takeIf { it.isNotBlank() },
                     onBack = { navController.popBackStack() },
-                    onFinished = { attemptId ->
-                        navController.navigate(Routes.quizResult(attemptId)) {
-                            popUpTo(Routes.QUIZ_MODE_SELECT)
+                    onFinished = { attemptId, xpEarned ->
+                        // Bug fix: pop the just-finished QUIZ_PLAY screen itself off the back
+                        // stack (by its route PATTERN, which matches it regardless of which
+                        // mode/category/difficulty args it was opened with) rather than popping
+                        // up to QUIZ_MODE_SELECT. Several entry points (Home's "Start Quiz" and
+                        // "Brain Workout" cards) navigate straight to quiz_play without ever
+                        // visiting QUIZ_MODE_SELECT, so popping up to it did nothing in those
+                        // cases and left the completed quiz screen sitting on the back stack --
+                        // reachable again with the device Back button after Done/Review.
+                        navController.navigate(Routes.quizResult(attemptId, xpEarned)) {
+                            popUpTo(Routes.QUIZ_PLAY) { inclusive = true }
                         }
                     },
                 )
             }
-            composable(Routes.QUIZ_RESULT, arguments = listOf(navArgument("attemptId") { type = NavType.LongType })) { entry ->
+            composable(
+                Routes.QUIZ_RESULT,
+                arguments = listOf(
+                    navArgument("attemptId") { type = NavType.LongType },
+                    navArgument("xp") { type = NavType.IntType; defaultValue = 0 },
+                ),
+            ) { entry ->
                 QuizResultScreen(
                     container = container,
                     attemptId = entry.arguments?.getLong("attemptId") ?: 0L,
-                    onDone = { navController.popBackStack(Routes.QUIZ_MODE_SELECT, inclusive = false) },
+                    xpEarned = entry.arguments?.getInt("xp") ?: 0,
+                    onDone = {
+                        // "Done" must always land on the Quiz dashboard (Routes.QUIZ_MODE_SELECT),
+                        // whatever screen the quiz itself was started from. popBackStack(route,
+                        // inclusive = false) silently does nothing and leaves Result on screen
+                        // when that route isn't already on the back stack -- which is exactly
+                        // what happened for every quiz started from Home (Daily Quiz, Brain
+                        // Workout): QUIZ_MODE_SELECT was never pushed, so Done appeared dead.
+                        // Falling back to an explicit navigate() makes Done work from every
+                        // entry point.
+                        val poppedToDashboard = navController.popBackStack(Routes.QUIZ_MODE_SELECT, false)
+                        if (!poppedToDashboard) {
+                            navController.navigate(Routes.QUIZ_MODE_SELECT) {
+                                popUpTo(Routes.HOME) { inclusive = false }
+                                launchSingleTop = true
+                            }
+                        }
+                    },
                     onReview = { navController.navigate(Routes.quizReview(entry.arguments?.getLong("attemptId") ?: 0L)) },
                     onRetryIncorrect = {
                         navController.navigate(Routes.quizPlay("RETRY_INCORRECT", mockTestId = (entry.arguments?.getLong("attemptId") ?: 0L).toString()))
@@ -227,14 +259,20 @@ fun SmartSipNavGraph(container: AppContainer, startAtOnboarding: Boolean) {
                 )
             }
             composable(Routes.SETTINGS) {
-                SettingsScreen(container, onBack = { navController.popBackStack() }, onAbout = { navController.navigate(Routes.ABOUT) })
+                SettingsScreen(
+                    container,
+                    onBack = { navController.popBackStack() },
+                    onPrivacyPolicy = { navController.navigate(Routes.PRIVACY_POLICY) },
+                    onExploreMoreApps = { navController.navigate(Routes.EXPLORE_MORE_APPS) },
+                )
             }
             composable(Routes.SEARCH) { SearchScreen(container, onBack = { navController.popBackStack() }) }
             composable(Routes.ANALYTICS) { AnalyticsScreen(container, onBack = { navController.popBackStack() }) }
             composable(Routes.CALENDAR) { CalendarScreen(container, onBack = { navController.popBackStack() }) }
             composable(Routes.WORD_OF_DAY) { WordOfDayScreen(container, onBack = { navController.popBackStack() }) }
             composable(Routes.MISTAKES) { MistakesScreen(container, onBack = { navController.popBackStack() }) }
-            composable(Routes.ABOUT) { AboutScreen(onBack = { navController.popBackStack() }) }
+            composable(Routes.PRIVACY_POLICY) { PrivacyPolicyScreen(onBack = { navController.popBackStack() }) }
+            composable(Routes.EXPLORE_MORE_APPS) { ExploreMoreAppsScreen(onBack = { navController.popBackStack() }) }
         }
     }
 

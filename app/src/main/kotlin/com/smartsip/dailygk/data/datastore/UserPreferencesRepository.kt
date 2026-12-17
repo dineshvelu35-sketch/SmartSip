@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.smartsip.dailygk.data.model.AppThemeMode
 import com.smartsip.dailygk.data.model.FontScale
@@ -41,6 +42,31 @@ class UserPreferencesRepository(private val context: Context) {
         val TTS_ENABLED = booleanPreferencesKey("tts_enabled")
         val BILINGUAL_MODE = booleanPreferencesKey("bilingual_mode")
         val LAST_DAILY_FACT_DAY_OF_YEAR = intPreferencesKey("last_daily_fact_day_of_year")
+        fun seenQuestionsKey(difficulty: String) = stringSetPreferencesKey("seen_questions_$difficulty")
+    }
+
+    /**
+     * Question ids already shown for [difficulty] (Beginner/Intermediate/Advanced are kept as
+     * separate, non-overlapping pools per the spec; "Mixed" quizzes are not tracked here since
+     * they intentionally draw from every pool). Used by [com.smartsip.dailygk.domain.quiz.QuizEngine]
+     * to avoid repeating a question across sessions until its difficulty pool is exhausted, at
+     * which point the caller clears the set via [clearSeenQuestions] and the cycle restarts --
+     * the same "cycle, don't just randomize with replacement" approach already used for the
+     * daily fact in [com.smartsip.dailygk.data.repository.ContentRepository.getDailyFactForDay].
+     */
+    fun seenQuestionIds(difficulty: String): Flow<Set<String>> =
+        context.dataStore.data.map { it[Keys.seenQuestionsKey(difficulty)] ?: emptySet() }
+
+    suspend fun markQuestionsSeen(difficulty: String, questionIds: Collection<String>) {
+        if (questionIds.isEmpty()) return
+        context.dataStore.edit { prefs ->
+            val key = Keys.seenQuestionsKey(difficulty)
+            prefs[key] = (prefs[key] ?: emptySet()) + questionIds
+        }
+    }
+
+    suspend fun clearSeenQuestions(difficulty: String) {
+        context.dataStore.edit { it.remove(Keys.seenQuestionsKey(difficulty)) }
     }
 
     val themeMode: Flow<AppThemeMode> = context.dataStore.data.map { prefs ->

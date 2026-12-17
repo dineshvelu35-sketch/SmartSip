@@ -70,7 +70,14 @@ object QuizEngine {
         ) else LangFields(q.questionEn, listOf(q.optionAEn, q.optionBEn, q.optionCEn, q.optionDEn), q.explanationEn, false)
     }
 
-    /** Picks [count] questions for a session, preferring the given category/difficulty/type filters when present. */
+    /**
+     * Picks [count] questions for a session, preferring the given category/difficulty/type
+     * filters when present. [excludeIds] (typically "already seen in this difficulty's pool")
+     * is preferred-excluded, not mandatory-excluded: if too few unseen questions remain to fill
+     * [count], the full filtered pool is used instead so a quiz is never short just because its
+     * pool is near-exhausted. Call [isDifficultyPoolExhausted] first to decide whether the
+     * caller should clear its "seen" set before this cycle instead.
+     */
     fun selectQuestions(
         pool: List<QuestionEntity>,
         count: Int,
@@ -78,13 +85,31 @@ object QuizEngine {
         difficulty: String? = null,
         type: String? = null,
         random: Random = Random.Default,
+        excludeIds: Set<String> = emptySet(),
     ): List<QuestionEntity> {
         var filtered = pool
         if (categoryId != null) filtered = filtered.filter { it.categoryId == categoryId }
         if (difficulty != null) filtered = filtered.filter { it.difficulty == difficulty }
         if (type != null) filtered = filtered.filter { it.type == type }
-        if (filtered.size <= count) return filtered.shuffled(random)
-        return filtered.shuffled(random).take(count)
+        if (filtered.isEmpty()) return emptyList()
+        val unseen = if (excludeIds.isEmpty()) filtered else filtered.filter { it.id !in excludeIds }
+        val source = if (unseen.size >= minOf(count, filtered.size)) unseen else filtered
+        if (source.size <= count) return source.shuffled(random)
+        return source.shuffled(random).take(count)
+    }
+
+    /**
+     * True when [pool] (filtered to [difficulty]) has fewer than [count] questions not already in
+     * [seenIds] -- i.e. this difficulty tier's non-repeating pool (spec section 5: "separate,
+     * non-overlapping question pools... avoid repeated questions across sessions until the
+     * respective pool is exhausted") has been exhausted and should be reset before picking again.
+     * Returns false (nothing to reset) when the difficulty has no questions at all.
+     */
+    fun isDifficultyPoolExhausted(pool: List<QuestionEntity>, difficulty: String, count: Int, seenIds: Set<String>): Boolean {
+        val filtered = pool.filter { it.difficulty == difficulty }
+        if (filtered.isEmpty()) return false
+        val unseenCount = filtered.count { it.id !in seenIds }
+        return unseenCount < minOf(count, filtered.size)
     }
 
     /** Per-question score: base points by difficulty, with a speed bonus for fast correct answers. */

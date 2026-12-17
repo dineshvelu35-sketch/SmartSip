@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Scopes the FileProvider (see AndroidManifest.xml) to only the cache sub-folder the
+     "Share as Card" feature writes rendered PNGs into (util/ShareCardRenderer.kt). -->
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <cache-path name="share_cards" path="share_cards/" />
+</paths>

@@ -41,9 +41,16 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        installSplashScreen()
+        val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
+        // Keep the native (static, always-light) splash on screen until the saved theme/
+        // language preference has actually loaded, instead of letting Compose draw its own
+        // LoadingScreen frame first. This removes the only other window in the cold-start path
+        // where a system-dependent frame could have been visible before the fix above.
+        var preferencesLoaded = false
+        splashScreen.setKeepOnScreenCondition { !preferencesLoaded }
 
         val container = (application as SmartSipApplication).container
 
@@ -57,8 +64,19 @@ class MainActivity : ComponentActivity() {
                 .collectAsStateWithLifecycle(initialValue = null)
 
             val state = bootstrapState
+            LaunchedEffect(state) { if (state != null) preferencesLoaded = true }
             if (state == null) {
-                SmartSipTheme(themeMode = AppThemeMode.SYSTEM) { LoadingScreen() }
+                // Bug fix (critical theme-inversion report): this used to force
+                // AppThemeMode.SYSTEM for the one or two frames before the saved preference
+                // loads from DataStore. If the user had explicitly chosen Light but the phone's
+                // system setting was Dark (or vice-versa), every cold start flashed the WRONG
+                // theme for a frame before snapping to the user's real choice -- visible as
+                // "colour inversion when the device is in Dark Mode". LIGHT matches both the
+                // static splash screen theme and the documented app default, so there is nothing
+                // left in the cold-start path that can flip based on the system setting (the
+                // setKeepOnScreenCondition above means this normally never gets a visible frame
+                // at all; this is the defense-in-depth fallback for the rare case it does).
+                SmartSipTheme(themeMode = AppThemeMode.LIGHT) { LoadingScreen() }
             } else {
                 // In-app language switch: wrap the context so stringResource() follows the user's
                 // chosen language immediately, independent of the device locale, with no restart.

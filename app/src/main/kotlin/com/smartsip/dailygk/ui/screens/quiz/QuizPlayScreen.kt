@@ -62,7 +62,7 @@ fun QuizPlayScreen(
     difficulty: String?,
     mockTestId: String?,
     onBack: () -> Unit,
-    onFinished: (attemptId: Long) -> Unit,
+    onFinished: (attemptId: Long, xpEarned: Int) -> Unit,
     viewModel: QuizPlayViewModel = viewModel(
         factory = QuizPlayViewModel.factory(container, mode, categoryId, difficulty, mockTestId)
     ),
@@ -73,7 +73,7 @@ fun QuizPlayScreen(
     val hapticsOn by container.userPreferencesRepository.hapticsEnabled.collectAsState(initial = true)
     var confirmExit by remember { mutableStateOf(false) }
 
-    LaunchedEffect(state.isFinished) { if (state.isFinished) onFinished(state.attemptId) }
+    LaunchedEffect(state.isFinished) { if (state.isFinished) onFinished(state.attemptId, state.xpEarnedThisSession) }
     LaunchedEffect(state.answerEventId) {
         if (state.answerEventId > 0) Feedback.answer(context, state.lastAnswerCorrect, soundOn, hapticsOn)
     }
@@ -222,24 +222,40 @@ private fun QuizQuestionBody(state: QuizPlayUiState, padding: PaddingValues, vie
 
 @Composable
 private fun AnswerOption(text: String, isSelected: Boolean, isCorrect: Boolean, isAnswered: Boolean, onClick: () -> Unit) {
+    // Correct is ALWAYS revealed in green once answered (even if the user picked something
+    // else); the user's own wrong pick is the only one shown in red. Both the fill colour and
+    // the border use the brand green/red containers defined in ui/theme/Theme.kt, so this reads
+    // clearly in both Light and Dark (bug fix: tertiaryContainer/errorContainer previously fell
+    // back to Material3's default, non-brand colours when left unset there).
+    val revealWrongSelection = isAnswered && isSelected && !isCorrect
+    val revealCorrect = isAnswered && isCorrect
     val containerColor = when {
-        !isAnswered -> MaterialTheme.colorScheme.surface
-        isCorrect -> MaterialTheme.colorScheme.tertiaryContainer
-        isSelected -> MaterialTheme.colorScheme.errorContainer
+        revealCorrect -> MaterialTheme.colorScheme.tertiaryContainer
+        revealWrongSelection -> MaterialTheme.colorScheme.errorContainer
         else -> MaterialTheme.colorScheme.surface
+    }
+    val borderColor = when {
+        revealCorrect -> MaterialTheme.colorScheme.tertiary
+        revealWrongSelection -> MaterialTheme.colorScheme.error
+        else -> MaterialTheme.colorScheme.outline
     }
     // Correct/incorrect is also shown with symbols so it never relies on colour alone.
     val prefix = when {
-        isAnswered && isCorrect -> "✓  "
-        isAnswered && isSelected -> "✗  "
+        revealCorrect -> "✓  "
+        revealWrongSelection -> "✗  "
         else -> ""
     }
     Card(
         modifier = Modifier.fillMaxWidth().testTag("answer_option").clickable(enabled = !isAnswered, onClick = onClick),
         colors = CardDefaults.cardColors(containerColor = containerColor),
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        border = androidx.compose.foundation.BorderStroke(if (isAnswered && (revealCorrect || revealWrongSelection)) 2.dp else 1.dp, borderColor),
         shape = RoundedCornerShape(12.dp),
     ) {
-        Text(text = prefix + text, modifier = Modifier.fillMaxWidth().padding(16.dp), style = MaterialTheme.typography.bodyLarge)
+        Text(
+            text = prefix + text,
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = if (revealCorrect || revealWrongSelection) FontWeight.Bold else FontWeight.Normal,
+        )
     }
 }

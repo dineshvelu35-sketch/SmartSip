@@ -72,6 +72,19 @@
                 android:resource="@xml/daily_fact_widget_info" />
         </receiver>
 
+        <!-- "Share as Card" (quiz result screen) renders a PNG into cache/share_cards/ and
+             shares it as a content:// URI through this provider -- the file never leaves the
+             device except through whatever app the user picks in the native share sheet. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
     </application>
 
 </manifest>

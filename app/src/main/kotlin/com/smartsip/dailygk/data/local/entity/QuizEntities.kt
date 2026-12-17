@@ -17,7 +17,10 @@ data class QuizAttemptEntity(
     val correctCount: Int = 0,
     val timeTakenSeconds: Int = 0,
     val score: Int = 0,
-    /** For resuming an interrupted session; null once completed. */
+    /** Reserved for a future kill-and-relaunch quiz-resume feature; nothing writes to this column
+     *  today (in-session pause/resume and configuration-change survival don't need it -- they
+     *  live entirely in QuizPlayViewModel's StateFlow). Kept rather than dropped to avoid a
+     *  schema migration for an unused column; always null. */
     val inProgressStateJson: String? = null,
     val player2Score: Int? = null, // Two-Player Battle only
 )

@@ -35,6 +35,7 @@ data class QuizPlayUiState(
     val attemptId: Long = 0,
     val currentPlayer: Int = 1,
     val player1Score: Int = 0,
+    val player1CorrectCount: Int = 0,
     val isTwoPlayer: Boolean = false,
     val noQuestionsAvailable: Boolean = false,
     val isPaused: Boolean = false,
@@ -43,6 +44,10 @@ data class QuizPlayUiState(
     /** Bumps on every answered question so the UI can trigger sound/vibration exactly once. */
     val answerEventId: Int = 0,
     val lastAnswerCorrect: Boolean = false,
+    /** Real XP actually awarded so far this session (per-correct-answer XP, plus completion/
+     *  perfect/achievement bonuses added in finishQuiz()) -- shown on the Result screen and in
+     *  the "Share as Card" image. */
+    val xpEarnedThisSession: Int = 0,
 )
 
 const val RAPID_FIRE_SECONDS_PER_QUESTION = 15
@@ -74,6 +79,10 @@ class QuizPlayViewModel(
     private var pausedAtMillis = 0L
     private var timerJob: Job? = null
     private val isTimed = mode == "RAPID_FIRE"
+    /** Guards against finishQuiz() running twice for the same attempt (e.g. a double-tap on
+     *  "Next"/timeout landing on the last question), which would otherwise double-award XP and
+     *  re-evaluate achievements. */
+    private var finishTriggered = false
 
     init {
         viewModelScope.launch {
@@ -133,7 +142,24 @@ class QuizPlayViewModel(
         var base = pool.filter { it.id.startsWith(reasoningPrefix).not() }
         if (type == null) base = base.filter { it.type != "PICTURE_MCQ" }
         val category = if (mode == "TOPIC") categoryId else null
-        val picked = QuizEngine.selectQuestions(base, count, category, difficulty, type, random)
+
+        // Beginner/Intermediate/Advanced are separate, non-repeating pools (spec section 5):
+        // don't show a question again until every question in that difficulty has been seen,
+        // then cycle. "Mixed" (difficulty == null) intentionally draws from every pool, so it
+        // isn't tracked as one of the three tiers.
+        val seenForDifficulty = if (difficulty != null) {
+            val prefs = container.userPreferencesRepository
+            val seen = prefs.seenQuestionIds(difficulty).first()
+            if (QuizEngine.isDifficultyPoolExhausted(base, difficulty, count, seen)) {
+                prefs.clearSeenQuestions(difficulty)
+                emptySet()
+            } else seen
+        } else emptySet()
+
+        val picked = QuizEngine.selectQuestions(base, count, category, difficulty, type, random, excludeIds = seenForDifficulty)
+        if (difficulty != null && picked.isNotEmpty()) {
+            container.userPreferencesRepository.markQuestionsSeen(difficulty, picked.map { it.id })
+        }
         // If the chosen difficulty has too few questions, top up from other difficulties rather than showing a near-empty quiz.
         if (difficulty != null && picked.size < minOf(count, 5)) {
             val extra = QuizEngine.selectQuestions(base.filter { it !in picked }, count - picked.size, category, null, type, random)
@@ -207,6 +233,10 @@ class QuizPlayViewModel(
                 val key = "${rendered.question.id}:$today"
                 if (!container.progressRepository.hasAlreadyAwardedForContent(GamificationEngine.REASON_CORRECT_ANSWER, key)) {
                     container.progressRepository.awardXp(GamificationEngine.XP_PER_CORRECT_ANSWER, GamificationEngine.REASON_CORRECT_ANSWER, key)
+                    // Tracked so the Result screen and "Share as Card" can show real XP earned
+                    // this session (spec section 3) instead of nothing -- quiz_result_xp_earned
+                    // was defined but never actually wired up before this fix.
+                    _uiState.value = _uiState.value.copy(xpEarnedThisSession = _uiState.value.xpEarnedThisSession + GamificationEngine.XP_PER_CORRECT_ANSWER)
                 }
             }
         }
@@ -224,10 +254,20 @@ class QuizPlayViewModel(
         )
     }
 
-    /** Skip is allowed only in Practice mode; the question is simply not recorded. */
+    /**
+     * Skip is allowed only in Practice mode. The question is recorded as an incorrect, unanswered
+     * attempt (selectedOptionIndex = null) -- the same shape a Rapid Fire timeout uses -- so
+     * Answer Review can show it was skipped rather than silently vanishing, and accuracy/analytics
+     * counts it as one of the evaluated questions rather than shrinking the denominator.
+     */
     fun skip() {
         val s = _uiState.value
         if (s.isAnswered || mode != "PRACTICE") return
+        val rendered = s.rendered ?: return
+        val timeSpent = ((System.currentTimeMillis() - questionStartTimeMillis) / 1000).toInt()
+        viewModelScope.launch {
+            container.quizRepository.recordAnswer(s.attemptId, rendered.question.id, null, isCorrect = false, timeSpentSeconds = timeSpent)
+        }
         advance(s)
     }
 
@@ -243,7 +283,17 @@ class QuizPlayViewModel(
         val nextIndex = state.currentIndex + 1
         if (nextIndex >= questions.size) {
             if (state.isTwoPlayer && state.currentPlayer == 1) {
-                _uiState.value = state.copy(currentPlayer = 2, player1Score = state.score, score = 0, correctCount = 0)
+                // Keep Player 1's correct count (not just their score) -- it used to be
+                // discarded here, which made the Result screen's Correct/Incorrect/Accuracy
+                // blocks silently describe Player 2 only, inconsistent with the combined score
+                // shown above them.
+                _uiState.value = state.copy(
+                    currentPlayer = 2,
+                    player1Score = state.score,
+                    player1CorrectCount = state.correctCount,
+                    score = 0,
+                    correctCount = 0,
+                )
                 showQuestion(0)
             } else {
                 finishQuiz()
@@ -254,6 +304,8 @@ class QuizPlayViewModel(
     }
 
     private fun finishQuiz() {
+        if (finishTriggered) return
+        finishTriggered = true
         timerJob?.cancel()
         viewModelScope.launch {
             val state = _uiState.value
@@ -261,32 +313,64 @@ class QuizPlayViewModel(
             val timeTaken = ((System.currentTimeMillis() - startTimeMillis) / 1000).toInt()
             val finalScore = if (state.isTwoPlayer) state.player1Score + state.score else state.score
             val player2Score = if (state.isTwoPlayer) state.score else null
+            // Two-Player Battle stores COMBINED correct-count/total across both players (matching
+            // the 2x rows actually written to quiz_attempt_answers for this attemptId), so the
+            // Result screen's accuracy is never silently "Player 2's accuracy" under a combined
+            // score heading.
+            val combinedCorrectCount = if (state.isTwoPlayer) state.player1CorrectCount + state.correctCount else state.correctCount
+            val combinedTotalQuestions = if (state.isTwoPlayer) state.totalQuestions * 2 else null
 
-            container.quizRepository.completeAttempt(state.attemptId, state.correctCount, timeTaken, finalScore, player2Score)
+            container.quizRepository.completeAttempt(
+                attemptId = state.attemptId,
+                correctCount = combinedCorrectCount,
+                timeTakenSeconds = timeTaken,
+                score = finalScore,
+                player2Score = player2Score,
+                totalQuestionsOverride = combinedTotalQuestions,
+            )
             progress.recordLearningActivityToday()
             progress.markQuizCompletedToday(finalScore)
 
+            // Bonuses actually awarded this run, added to the per-correct-answer XP already
+            // tracked in xpEarnedThisSession, so the Result screen and Share-as-Card show the
+            // real total -- never a guess, never silently omitted.
+            var bonusXp = 0
+
             // Completion rewards follow the spec table and fire once per day/week, never on replay.
             when (mode) {
-                "DAILY" -> if (!progress.hasAlreadyAwardedToday(GamificationEngine.REASON_QUIZ_COMPLETION))
+                "DAILY" -> if (!progress.hasAlreadyAwardedToday(GamificationEngine.REASON_QUIZ_COMPLETION)) {
                     progress.awardXp(GamificationEngine.XP_QUIZ_COMPLETION_BONUS, GamificationEngine.REASON_QUIZ_COMPLETION, state.attemptId.toString())
-                "BRAIN_WORKOUT" -> if (!progress.hasAlreadyAwardedToday(GamificationEngine.REASON_BRAIN_WORKOUT))
+                    bonusXp += GamificationEngine.XP_QUIZ_COMPLETION_BONUS
+                }
+                "BRAIN_WORKOUT" -> if (!progress.hasAlreadyAwardedToday(GamificationEngine.REASON_BRAIN_WORKOUT)) {
                     progress.awardXp(GamificationEngine.XP_BRAIN_WORKOUT, GamificationEngine.REASON_BRAIN_WORKOUT, state.attemptId.toString())
+                    bonusXp += GamificationEngine.XP_BRAIN_WORKOUT
+                }
                 "WEEKLY_CHALLENGE" -> {
                     val week = "${today.get(WeekFields.ISO.weekBasedYear())}-W${today.get(WeekFields.ISO.weekOfWeekBasedYear())}"
-                    if (!progress.hasAlreadyAwardedForContent(GamificationEngine.REASON_WEEKLY_CHALLENGE, week))
+                    if (!progress.hasAlreadyAwardedForContent(GamificationEngine.REASON_WEEKLY_CHALLENGE, week)) {
                         progress.awardXp(GamificationEngine.XP_WEEKLY_CHALLENGE, GamificationEngine.REASON_WEEKLY_CHALLENGE, week)
+                        bonusXp += GamificationEngine.XP_WEEKLY_CHALLENGE
+                    }
                 }
             }
 
-            val isPerfect = state.correctCount == state.totalQuestions && state.totalQuestions > 0
-            if (isPerfect && !state.isTwoPlayer) {
+            // "Perfect score" is a personal-mastery signal, not a 2-player match outcome, so
+            // Two-Player Battle never counts towards it (previously this read only Player 2's
+            // correctCount/totalQuestions, so a losing Player 2 who happened to answer every one
+            // of their own questions right could trigger a "perfect score" achievement/bonus).
+            val isPerfect = !state.isTwoPlayer && state.correctCount == state.totalQuestions && state.totalQuestions > 0
+            if (isPerfect) {
                 progress.awardXp(GamificationEngine.XP_PERFECT_SCORE_BONUS, GamificationEngine.REASON_PERFECT_SCORE, state.attemptId.toString())
+                bonusXp += GamificationEngine.XP_PERFECT_SCORE_BONUS
             }
             if (categoryId != null && mode == "TOPIC" && isPerfect) progress.earnPassportStamp(categoryId)
 
             evaluateAchievements(isPerfect)
-            _uiState.value = _uiState.value.copy(isFinished = true)
+            _uiState.value = _uiState.value.copy(
+                isFinished = true,
+                xpEarnedThisSession = _uiState.value.xpEarnedThisSession + bonusXp,
+            )
         }
     }
 

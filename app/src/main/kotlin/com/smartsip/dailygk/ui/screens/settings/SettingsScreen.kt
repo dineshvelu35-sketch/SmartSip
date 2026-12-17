@@ -51,13 +51,20 @@ import com.smartsip.dailygk.data.model.Language
 import com.smartsip.dailygk.data.model.ReadingSpeed
 import com.smartsip.dailygk.notifications.DailyReminderReceiver
 import com.smartsip.dailygk.notifications.DailyReminderScheduler
+import com.smartsip.dailygk.util.AppLinks
+import com.smartsip.dailygk.util.SiblingApps
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-fun SettingsScreen(container: AppContainer, onBack: () -> Unit, onAbout: () -> Unit) {
+fun SettingsScreen(
+    container: AppContainer,
+    onBack: () -> Unit,
+    onPrivacyPolicy: () -> Unit,
+    onExploreMoreApps: () -> Unit,
+) {
     val prefs = container.userPreferencesRepository
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -210,16 +217,24 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit, onAbout: () -> U
 
             Divider(Modifier.padding(vertical = 12.dp))
             SectionHeader(stringResource(R.string.settings_section_about))
-            ListItem(headlineContent = { Text(stringResource(R.string.settings_about_app)) }, modifier = Modifier.clickable(onClick = onAbout))
-            ListItem(headlineContent = { Text(stringResource(R.string.settings_privacy_policy)) }, modifier = Modifier.clickable(onClick = onAbout))
-            ListItem(headlineContent = { Text(stringResource(R.string.settings_share_app)) },
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.settings_refer_a_friend)) },
+                supportingContent = { Text(stringResource(R.string.settings_refer_a_friend_desc)) },
                 modifier = Modifier.clickable {
+                    val message = context.getString(R.string.refer_a_friend_message, AppLinks.getAppUrl)
                     val send = Intent(Intent.ACTION_SEND).apply {
                         type = "text/plain"
-                        putExtra(Intent.EXTRA_TEXT, context.getString(R.string.app_full_title) + " — " + context.getString(R.string.app_tagline))
+                        putExtra(Intent.EXTRA_TEXT, message)
                     }
-                    context.startActivity(Intent.createChooser(send, null))
-                })
+                    context.startActivity(Intent.createChooser(send, context.getString(R.string.settings_refer_a_friend)))
+                },
+            )
+            // Hidden rather than shown empty: SiblingApps is empty until this developer has a
+            // verified Play Store listing to point to (see util/SiblingApps.kt).
+            if (SiblingApps.isNotEmpty()) {
+                ListItem(headlineContent = { Text(stringResource(R.string.settings_explore_more_apps)) }, modifier = Modifier.clickable(onClick = onExploreMoreApps))
+            }
+            ListItem(headlineContent = { Text(stringResource(R.string.privacy_policy_title)) }, modifier = Modifier.clickable(onClick = onPrivacyPolicy))
             ListItem(headlineContent = { Text(stringResource(R.string.settings_app_version)) }, supportingContent = { Text("${com.smartsip.dailygk.BuildConfig.VERSION_NAME} (${com.smartsip.dailygk.BuildConfig.VERSION_CODE})") })
             Text(stringResource(R.string.exam_disclaimer), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp, 8.dp))
             Text(stringResource(R.string.translation_review_notice), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp, 0.dp))

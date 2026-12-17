@@ -13,6 +13,9 @@
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
         <item name="windowSplashScreenIconBackgroundColor">@color/primary_indigo</item>
         <item name="postSplashScreenTheme">@style/Theme.SmartSip</item>
+        <!-- Same reasoning as Theme.SmartSip below: this theme's static, hand-picked colours
+             must never be force-dark-adjusted by the OS, even for the single splash frame. -->
+        <item name="android:forceDarkAllowed" tools:targetApi="29">false</item>
     </style>
 
     <style name="Theme.SmartSip" parent="android:Theme.Material.Light.NoActionBar">

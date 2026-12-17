@@ -115,9 +115,9 @@
     <string name="quiz_mode_weekly_desc">New challenge every week</string>
 
     <string name="difficulty_title">Choose Difficulty</string>
-    <string name="difficulty_easy">Easy</string>
-    <string name="difficulty_medium">Medium</string>
-    <string name="difficulty_hard">Hard</string>
+    <string name="difficulty_easy">Beginner</string>
+    <string name="difficulty_medium">Intermediate</string>
+    <string name="difficulty_hard">Advanced</string>
     <string name="difficulty_mixed">Mixed</string>
 
     <string name="mock_test_length_title">Choose Test Length</string>
@@ -151,7 +151,6 @@
     <string name="quiz_result_incorrect">Incorrect</string>
     <string name="quiz_result_review_answers">Review Answers</string>
     <string name="quiz_result_retry_incorrect">Retry Incorrect</string>
-    <string name="quiz_result_share">Share Result</string>
     <string name="quiz_result_new_high_score">New personal best!</string>
     <string name="quiz_result_xp_earned">+%1$d XP</string>
     <string name="answer_review_title">Answer Review</string>
@@ -300,10 +299,7 @@
     <string name="settings_reset_progress_confirm">This permanently deletes your XP, streaks, quiz history and achievements on this device. This can\'t be undone. Continue?</string>
 
     <string name="settings_app_version">App version</string>
-    <string name="settings_about_app">About SmartSip</string>
-    <string name="settings_privacy_policy">Privacy policy</string>
     <string name="settings_content_references">Content references</string>
-    <string name="settings_share_app">Share SmartSip</string>
     <string name="settings_rate_app">Rate SmartSip</string>
     <string name="settings_help_support">Help &amp; support</string>
 
@@ -348,7 +344,39 @@
     <string name="translation_review_notice">Tamil, Telugu and Hindi text in this build is machine-assisted and is pending native-speaker review before a public release. Switch languages in Settings at any time.</string>
     <string name="saved_tab_facts">Facts</string>
     <string name="saved_tab_questions">Questions</string>
-    <string name="privacy_policy_body">SmartSip stores your data only on this device. It needs no account, requests no internet permission, includes no ads or analytics/tracking code, and sends none of your information to any server. The notification permission is used only to remind you of the daily fact. Backup and import use only the files you choose. You can delete your learning progress at any time in Settings.</string>
     <string name="quiz_mode_brain_desc">5 GK questions + 1 logic question + 1 fact</string>
     <string name="quiz_mode_fact_myth_desc">Is it a fact or a myth?</string>
+    <string name="quiz_result_share_text">Share as Text</string>
+    <string name="quiz_result_share_card">Share as Card</string>
+    <string name="quiz_result_xp_earned_label">XP Earned</string>
+    <string name="share_get_app_line">Get SmartSip: %1$s</string>
+    <string name="share_message_perfect">Perfect score!</string>
+    <string name="share_message_great">Great job!</string>
+    <string name="share_message_good">Nice effort!</string>
+    <string name="share_message_keep_trying">Keep practicing!</string>
+    <string name="share_card_failed">Couldn't create the share image. Try sharing as text instead.</string>
+    <string name="two_player_player1">Player 1</string>
+    <string name="two_player_player2">Player 2</string>
+    <string name="two_player_score_line">%1$s: %2$d</string>
+    <string name="two_player_tie">It's a tie!</string>
+    <string name="two_player_wins">%1$s wins!</string>
+    <string name="settings_refer_a_friend">Refer a Friend</string>
+    <string name="settings_refer_a_friend_desc">Invite friends to play SmartSip</string>
+    <string name="refer_a_friend_message">I've been building my general knowledge every day with SmartSip. Try it! %1$s</string>
+    <string name="settings_explore_more_apps">Explore More Apps</string>
+    <string name="explore_more_apps_empty">No other apps to show here yet. Check back soon!</string>
+    <string name="privacy_policy_intro">SmartSip is built to work entirely on this device. Here is exactly what that means in practice:</string>
+    <string name="privacy_policy_section_data_title">Your data stays on this device</string>
+    <string name="privacy_policy_section_data_body">SmartSip has no account and no server. Your quiz history, streaks, XP, saved items and settings are stored only in this app's local database on your phone. Nothing is uploaded, and SmartSip has no analytics or tracking code of any kind.</string>
+    <string name="privacy_policy_section_permissions_title">Permissions it asks for</string>
+    <string name="privacy_policy_section_permissions_body">Notifications, to remind you about your daily fact and quiz streak. Exact alarms, so that reminder arrives on time. SmartSip never requests the internet permission; the app has no network access at all.</string>
+    <string name="privacy_policy_section_notifications_title">Notifications</string>
+    <string name="privacy_policy_section_notifications_body">Your daily reminder is scheduled entirely on your device using the fact already stored locally. No message is sent to or from any server to show it.</string>
+    <string name="privacy_policy_section_backup_title">Backup and restore</string>
+    <string name="privacy_policy_section_backup_body">Export backup writes a single file you choose where to save; restore backup reads only a file you pick. SmartSip does not back up automatically or to any cloud service.</string>
+    <string name="privacy_policy_section_sharing_title">Sharing your results</string>
+    <string name="privacy_policy_section_sharing_body">Share as Text and Share as Card hand your quiz result to Android's own share sheet, where you choose the app to send it with (WhatsApp, Messages, email, etc). SmartSip itself never transmits anything; it only creates the text or image and lets you pick where it goes.</string>
+    <string name="privacy_policy_section_deletion_title">Deleting your data</string>
+    <string name="privacy_policy_section_deletion_body">Settings &gt; Reset learning progress permanently erases your XP, streaks, quiz history and achievements on this device. Uninstalling the app removes everything else.</string>
+    <string name="privacy_policy_offline_note">This policy is stored in the app itself, so you can read it anytime, even with no internet connection.</string>
 </resources>

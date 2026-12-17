@@ -32,12 +32,16 @@ import androidx.compose.ui.unit.dp
 import com.smartsip.dailygk.AppContainer
 import com.smartsip.dailygk.R
 import com.smartsip.dailygk.data.local.entity.QuizAttemptEntity
-import com.smartsip.dailygk.domain.gamification.GamificationEngine
+import com.smartsip.dailygk.ui.components.difficultyLabelRes
+import com.smartsip.dailygk.ui.components.quizModeTitleRes
+import com.smartsip.dailygk.util.AppLinks
+import com.smartsip.dailygk.util.ShareCardRenderer
 
 @Composable
 fun QuizResultScreen(
     container: AppContainer,
     attemptId: Long,
+    xpEarned: Int = 0,
     onDone: () -> Unit,
     onReview: () -> Unit,
     onRetryIncorrect: () -> Unit,
@@ -81,16 +85,25 @@ fun QuizResultScreen(
                 StatBlock(label = stringResource(R.string.quiz_result_accuracy), value = "$accuracy%", modifier = Modifier.weight(1f))
             }
 
-            StatBlock(label = stringResource(R.string.quiz_result_time_taken), value = "${a.timeTakenSeconds}s", modifier = Modifier.fillMaxWidth())
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+                StatBlock(label = stringResource(R.string.quiz_result_time_taken), value = "${a.timeTakenSeconds}s", modifier = Modifier.weight(1f))
+                if (xpEarned > 0) {
+                    StatBlock(label = stringResource(R.string.quiz_result_xp_earned_label), value = "+$xpEarned", modifier = Modifier.weight(1f))
+                }
+            }
 
             a.player2Score?.let { p2 ->
                 val p1 = a.score - p2
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp)) {
-                        Text("Player 1: $p1", style = MaterialTheme.typography.bodyLarge)
-                        Text("Player 2: $p2", style = MaterialTheme.typography.bodyLarge)
+                        Text(stringResource(R.string.two_player_score_line, stringResource(R.string.two_player_player1), p1), style = MaterialTheme.typography.bodyLarge)
+                        Text(stringResource(R.string.two_player_score_line, stringResource(R.string.two_player_player2), p2), style = MaterialTheme.typography.bodyLarge)
                         Text(
-                            text = if (p1 == p2) "It's a tie!" else if (p1 > p2) "Player 1 wins!" else "Player 2 wins!",
+                            text = when {
+                                p1 == p2 -> stringResource(R.string.two_player_tie)
+                                p1 > p2 -> stringResource(R.string.two_player_wins, stringResource(R.string.two_player_player1))
+                                else -> stringResource(R.string.two_player_wins, stringResource(R.string.two_player_player2))
+                            },
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                         )
@@ -114,18 +127,69 @@ fun QuizResultScreen(
             if (a.totalQuestions - a.correctCount > 0 && a.mode != "TWO_PLAYER") {
                 OutlinedButton(onClick = onRetryIncorrect, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.quiz_result_retry_incorrect)) }
             }
-            OutlinedButton(
-                onClick = {
-                    val text = "${context.getString(R.string.app_full_title)}\n" +
-                        "${context.getString(R.string.quiz_result_score)}: ${a.score} · ${context.getString(R.string.quiz_result_accuracy)}: $accuracy%\n" +
-                        context.getString(R.string.app_tagline)
-                    val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
-                        type = "text/plain"; putExtra(android.content.Intent.EXTRA_TEXT, text)
-                    }
-                    context.startActivity(android.content.Intent.createChooser(send, null))
+            val quizName = quizModeTitleRes(a.mode)?.let { stringResource(it) } ?: a.mode
+            val difficultyLabel = difficultyLabelRes(a.difficulty)?.let { stringResource(it) }
+            val achievementMessage = stringResource(
+                when {
+                    accuracy >= 100 -> R.string.share_message_perfect
+                    accuracy >= 80 -> R.string.share_message_great
+                    accuracy >= 50 -> R.string.share_message_good
+                    else -> R.string.share_message_keep_trying
                 },
-                modifier = Modifier.fillMaxWidth(),
-            ) { Text(stringResource(R.string.quiz_result_share)) }
+            )
+
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(
+                    modifier = Modifier.weight(1f),
+                    onClick = {
+                        val lines = mutableListOf(context.getString(R.string.app_full_title))
+                        lines += if (difficultyLabel != null) "$quizName ($difficultyLabel)" else quizName
+                        lines += "${context.getString(R.string.quiz_result_score)}: ${a.score}"
+                        lines += "${context.getString(R.string.quiz_result_accuracy)}: $accuracy%"
+                        lines += achievementMessage
+                        lines += context.getString(R.string.app_tagline)
+                        lines += context.getString(R.string.share_get_app_line, AppLinks.getAppUrl)
+                        val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                            type = "text/plain"; putExtra(android.content.Intent.EXTRA_TEXT, lines.joinToString("\n"))
+                        }
+                        context.startActivity(android.content.Intent.createChooser(send, null))
+                    },
+                ) { Text(stringResource(R.string.quiz_result_share_text)) }
+
+                OutlinedButton(
+                    modifier = Modifier.weight(1f),
+                    onClick = {
+                        val content = ShareCardRenderer.CardContent(
+                            appTitle = context.getString(R.string.app_full_title),
+                            tagline = context.getString(R.string.app_tagline),
+                            quizName = quizName,
+                            difficultyLabel = difficultyLabel,
+                            score = a.score,
+                            scoreLabel = context.getString(R.string.quiz_result_score),
+                            accuracyPercent = accuracy,
+                            accuracyLabel = context.getString(R.string.quiz_result_accuracy),
+                            correctCount = a.correctCount,
+                            totalQuestions = a.totalQuestions,
+                            correctLabel = context.getString(R.string.quiz_result_correct),
+                            xpEarned = xpEarned.takeIf { it > 0 },
+                            xpLabel = context.getString(R.string.quiz_result_xp_earned_label),
+                            achievementMessage = achievementMessage,
+                            footerLine = context.getString(R.string.share_get_app_line, AppLinks.getAppUrl),
+                        )
+                        val uri = ShareCardRenderer.renderToShareableUri(context, content)
+                        if (uri == null) {
+                            android.widget.Toast.makeText(context, context.getString(R.string.share_card_failed), android.widget.Toast.LENGTH_SHORT).show()
+                        } else {
+                            val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                                type = "image/png"
+                                putExtra(android.content.Intent.EXTRA_STREAM, uri)
+                                addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            }
+                            context.startActivity(android.content.Intent.createChooser(send, null))
+                        }
+                    },
+                ) { Text(stringResource(R.string.quiz_result_share_card)) }
+            }
             Button(onClick = onDone, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.common_done))
             }

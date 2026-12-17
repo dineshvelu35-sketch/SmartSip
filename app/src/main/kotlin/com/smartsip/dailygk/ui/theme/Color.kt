@@ -21,3 +21,25 @@ val DarkTextPrimary = Color(0xFFF8FAFC)
 val DarkTextSecondary = Color(0xFFCBD5E1)
 
 val OnPrimaryWhite = Color(0xFFFFFFFF)
+
+// Explicit container tones for "correct" (green), "incorrect" (red) and "selected" (brand)
+// states used by quiz answer highlighting, achievement/calendar badges and selection rows
+// (bug fix: Material3's lightColorScheme()/darkColorScheme() fall back to its own default
+// baseline swatches for any container role not passed in explicitly, which meant the
+// "correct answer" highlight was silently rendering as Material's stock muted pink/mauve
+// tertiaryContainer instead of brand green). Light/dark pairs are tuned for contrast against
+// their respective on-color rather than reusing one mid-tone everywhere.
+val SuccessContainerLight = Color(0xFFD1FAE5)
+val OnSuccessContainerLight = Color(0xFF065F46)
+val SuccessContainerDark = Color(0xFF064E3B)
+val OnSuccessContainerDark = Color(0xFFD1FAE5)
+
+val ErrorContainerLight = Color(0xFFFEE2E2)
+val OnErrorContainerLight = Color(0xFF991B1B)
+val ErrorContainerDark = Color(0xFF7F1D1D)
+val OnErrorContainerDark = Color(0xFFFEE2E2)
+
+val PrimaryContainerLight = Color(0xFFE0E7FF)
+val OnPrimaryContainerLight = Color(0xFF312E81)
+val PrimaryContainerDark = Color(0xFF3730A3)
+val OnPrimaryContainerDark = Color(0xFFE0E7FF)

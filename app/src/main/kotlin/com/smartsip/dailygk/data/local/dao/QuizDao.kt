@@ -22,9 +22,6 @@ interface QuizDao {
     @Query("SELECT * FROM quiz_attempts WHERE id = :id")
     suspend fun getAttempt(id: Long): QuizAttemptEntity?
 
-    @Query("SELECT * FROM quiz_attempts WHERE inProgressStateJson IS NOT NULL ORDER BY startedAtEpochMillis DESC LIMIT 1")
-    suspend fun getResumableAttempt(): QuizAttemptEntity?
-
     @Query("SELECT * FROM quiz_attempts WHERE completedAtEpochMillis IS NOT NULL ORDER BY completedAtEpochMillis DESC")
     fun observeHistory(): Flow<List<QuizAttemptEntity>>
 

@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
-/** Quiz attempt history, in-progress-session resume, and analytics aggregates (spec sections 7 & 11). */
+/** Quiz attempt history and analytics aggregates (spec sections 7 & 11). */
 class QuizRepository(private val db: AppDatabase) {
 
     suspend fun startAttempt(
@@ -32,6 +32,10 @@ class QuizRepository(private val db: AppDatabase) {
         timeTakenSeconds: Int,
         score: Int,
         player2Score: Int? = null,
+        /** Two-Player Battle only: the combined (both players) question count, since it differs
+         *  from the per-player count recorded at [startAttempt] time. Null leaves totalQuestions
+         *  as originally inserted. */
+        totalQuestionsOverride: Int? = null,
     ) {
         val existing = db.quizDao().getAttempt(attemptId) ?: return
         db.quizDao().updateAttempt(
@@ -40,18 +44,11 @@ class QuizRepository(private val db: AppDatabase) {
                 correctCount = correctCount,
                 timeTakenSeconds = timeTakenSeconds,
                 score = score,
-                inProgressStateJson = null,
                 player2Score = player2Score,
+                totalQuestions = totalQuestionsOverride ?: existing.totalQuestions,
             )
         )
     }
-
-    suspend fun saveInProgressState(attemptId: Long, stateJson: String) {
-        val existing = db.quizDao().getAttempt(attemptId) ?: return
-        db.quizDao().updateAttempt(existing.copy(inProgressStateJson = stateJson))
-    }
-
-    suspend fun getResumableAttempt(): QuizAttemptEntity? = db.quizDao().getResumableAttempt()
 
     suspend fun recordAnswer(
         attemptId: Long,
