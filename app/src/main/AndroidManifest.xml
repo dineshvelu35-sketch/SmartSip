@@ -73,7 +73,7 @@
         </receiver>
 
         <!-- "Share as Card" (quiz result screen) renders a PNG into cache/share_cards/ and
-             shares it as a content:// URI through this provider -- the file never leaves the
+             shares it as a content:// URI through this provider: the file never leaves the
              device except through whatever app the user picks in the native share sheet. -->
         <provider
             android:name="androidx.core.content.FileProvider"
