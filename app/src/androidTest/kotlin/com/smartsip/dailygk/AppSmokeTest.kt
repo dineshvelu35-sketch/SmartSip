@@ -116,7 +116,7 @@ class AppSmokeTest {
     @Test fun bundledContentIsSeeded() = runBlocking {
         TestSupport.configure(en)
         val before = TestSupport.container.database.questionDao().count()
-        assertTrue("questions must be seeded", before >= 485)
+        assertTrue("questions must be seeded", before >= 500)
     }
 }
 

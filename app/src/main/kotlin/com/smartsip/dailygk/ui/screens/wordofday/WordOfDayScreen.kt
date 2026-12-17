@@ -55,8 +55,10 @@ fun WordOfDayScreen(container: AppContainer, onBack: () -> Unit) {
                         }
                         Text(stringResource(R.string.word_of_day_example), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 16.dp))
                         Text(w.exampleEn, style = MaterialTheme.typography.bodyMedium)
-                        if (language != com.smartsip.dailygk.data.model.Language.ENGLISH) {
-                            Text(w.exampleFor(language), style = MaterialTheme.typography.bodyMedium)
+                        // Only when a translated example exists; otherwise exampleFor() falls back to
+                        // English and the same sentence would be shown twice.
+                        w.exampleFor(language).takeIf { language != com.smartsip.dailygk.data.model.Language.ENGLISH && it != w.exampleEn }?.let {
+                            Text(it, style = MaterialTheme.typography.bodyMedium)
                         }
                     }
                 }

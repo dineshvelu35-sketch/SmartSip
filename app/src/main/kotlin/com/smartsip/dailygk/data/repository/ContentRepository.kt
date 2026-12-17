@@ -1,5 +1,6 @@
 package com.smartsip.dailygk.data.repository
 
+import com.smartsip.dailygk.data.datastore.UserPreferencesRepository
 import com.smartsip.dailygk.data.local.AppDatabase
 import com.smartsip.dailygk.data.local.entity.CategoryEntity
 import com.smartsip.dailygk.data.local.entity.FactEntity
@@ -21,6 +22,15 @@ import java.time.format.DateTimeFormatter
  */
 class ContentRepository(private val db: AppDatabase) {
 
+    companion object {
+        /** Day 0 of the daily rotations (Did You Know, Word of the Day). */
+        val ROTATION_START: LocalDate = LocalDate.of(2026, 12, 18)
+        const val SURPRISE_VIEWS_PER_FACT = 3
+
+        fun rotationIndex(date: LocalDate, size: Int): Int =
+            Math.floorMod(date.toEpochDay() - ROTATION_START.toEpochDay(), size.toLong()).toInt()
+    }
+
     fun observeCategories(): Flow<List<CategoryEntity>> = db.categoryDao().observeAll()
     suspend fun observeCategoriesOnce(): List<CategoryEntity> = db.categoryDao().getAll()
     suspend fun searchHistoricalEvents(query: String): List<HistoricalEventEntity> = db.historicalEventDao().search(query)
@@ -31,17 +41,47 @@ class ContentRepository(private val db: AppDatabase) {
     fun observeFactsForCategory(categoryId: String): Flow<List<FactEntity>> = db.factDao().observeByCategory(categoryId)
 
     /**
-     * Deterministic daily fact: same fact all day, no repeats until the whole daily-fact collection
-     * has been used (then the cycle restarts). Stable across calls, restarts and the 7 AM notification.
+     * Did You Know: one fact per calendar day, the same all day, and no fact repeats until the
+     * whole collection has been shown. Days count from [ROTATION_START] through the facts in
+     * rotation order; facts added by a later update are appended to that order, so an update
+     * never brings back a fact that was already shown in the current cycle.
      */
-    suspend fun getTodaysDailyFact(): FactEntity? = getDailyFactForDay(LocalDate.now().dayOfYear)
+    suspend fun getTodaysDailyFact(): FactEntity? = getDailyFactForDate(LocalDate.now())
 
     suspend fun getRandomFact(language: Language): FactEntity? = db.factDao().getRandomFactAvailableIn(language.code)
 
-    suspend fun getDailyFactForDay(dayOfYear: Int): FactEntity? {
+    suspend fun getDailyFactForDate(date: LocalDate): FactEntity? {
         val all = db.factDao().getAllDailyFactsOnce()
         if (all.isEmpty()) return null
-        return all[(dayOfYear - 1).mod(all.size)]
+        return all[rotationIndex(date, all.size)]
+    }
+
+    /**
+     * Surprise Me: the same fact is shown [SURPRISE_VIEWS_PER_FACT] times, then replaced by one
+     * not shown before. The view count and shown set are saved, so this survives restarts.
+     * Once every fact has been shown the cycle starts again.
+     */
+    suspend fun nextSurpriseFact(language: Language, prefs: UserPreferencesRepository): FactEntity? {
+        val available = db.factDao().getIdsAvailableIn(language.code)
+        if (available.isEmpty()) return null
+        val state = prefs.surpriseState()
+        val currentId = state.factId
+        if (currentId != null && state.views < SURPRISE_VIEWS_PER_FACT && currentId in available) {
+            db.factDao().getById(currentId)?.let {
+                prefs.setSurpriseState(state.copy(views = state.views + 1))
+                return it
+            }
+        }
+        val todaysId = getTodaysDailyFact()?.id
+        var seen = state.seen
+        var candidates = available.filter { it !in seen && it != todaysId && it != currentId }
+        if (candidates.isEmpty()) {
+            seen = emptySet()
+            candidates = available.filter { it != currentId }.ifEmpty { available }
+        }
+        val next = db.factDao().getById(candidates.random()) ?: return null
+        prefs.setSurpriseState(UserPreferencesRepository.SurpriseState(next.id, 1, seen + next.id))
+        return next
     }
 
     suspend fun getFact(id: String): FactEntity? = db.factDao().getById(id)
@@ -93,8 +133,8 @@ class ContentRepository(private val db: AppDatabase) {
     suspend fun getTodaysWord(): WordOfDayEntity? {
         val count = db.wordOfDayDao().count()
         if (count == 0) return null
-        val dayIndex = (LocalDate.now().dayOfYear % count).let { if (it == 0) count else it }
-        return db.wordOfDayDao().getForDayIndex(dayIndex)
+        // Same anchored rotation as Did You Know: no word repeats until all have been shown.
+        return db.wordOfDayDao().getForDayIndex(rotationIndex(LocalDate.now(), count) + 1)
     }
 
     fun observeMockTests(): Flow<List<MockTestDefinitionEntity>> = db.mockTestDao().observeAll()

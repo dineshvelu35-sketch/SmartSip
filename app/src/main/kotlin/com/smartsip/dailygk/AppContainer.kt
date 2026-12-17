@@ -24,6 +24,9 @@ class AppContainer(context: Context) {
     val progressRepository: ProgressRepository by lazy { ProgressRepository(database) }
     val quizRepository: QuizRepository by lazy { QuizRepository(database) }
     val userDataRepository: UserDataRepository by lazy { UserDataRepository(database) }
+    val questionPicker: com.smartsip.dailygk.data.repository.QuestionPicker by lazy {
+        com.smartsip.dailygk.data.repository.QuestionPicker(userPreferencesRepository)
+    }
 
     val backupManager: com.smartsip.dailygk.data.backup.BackupManager by lazy {
         com.smartsip.dailygk.data.backup.BackupManager(database, userPreferencesRepository)

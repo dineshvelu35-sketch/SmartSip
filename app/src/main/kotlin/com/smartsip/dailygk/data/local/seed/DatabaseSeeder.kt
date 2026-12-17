@@ -27,7 +27,8 @@ class DatabaseSeeder(private val context: Context, private val db: AppDatabase) 
     companion object {
         private const val TAG = "DatabaseSeeder"
         private const val BASE_PACK_KEY = "base_content"
-        const val BASE_PACK_VERSION = 2
+        const val BASE_PACK_VERSION = 3
+        private const val RETIRED_FILE = "retired.json"
     }
 
     suspend fun seedIfNeeded() {
@@ -60,8 +61,20 @@ class DatabaseSeeder(private val context: Context, private val db: AppDatabase) 
                 Log.e(TAG, "Could not read assets/$assetDir/$name", e)
                 continue
             }
-            importJsonFile(name, text)
+            if (name == RETIRED_FILE) deleteRetired(text) else importJsonFile(name, text)
         }
+    }
+
+    /**
+     * Removes bundled items that a newer pack dropped as duplicates (written by
+     * scripts/build_content.py). Only ever read from the bundled assets, never from a user import.
+     */
+    private suspend fun deleteRetired(text: String) {
+        val root = json.parseToJsonElement(text) as? kotlinx.serialization.json.JsonObject ?: return
+        fun ids(key: String) = (root[key] as? kotlinx.serialization.json.JsonArray).orEmpty()
+            .mapNotNull { (it as? kotlinx.serialization.json.JsonPrimitive)?.content }
+        ids("questionIds").chunked(500).forEach { db.questionDao().deleteByIds(it) }
+        ids("factIds").chunked(500).forEach { db.factDao().deleteByIds(it) }
     }
 
     /** Imports a single content-pack JSON file by name convention. Returns counts for UI feedback. */

@@ -78,7 +78,7 @@
       "explanationTe":"అలెగ్జాండర్ గ్రాహం బెల్ 1876లో టెలిఫోన్ కోసం మొదటి పేటెంట్‌ను పొందారు.","statusTe":"machine_assisted_unverified",
       "questionHi":"टेलीफोन का आविष्कार किसने किया?","optionAHi":"थॉमस एडिसन","optionBHi":"अलेक्जेंडर ग्राहम बेल","optionCHi":"निकोला टेस्ला","optionDHi":"गुग्लिएल्मो मार्कोनी",
       "explanationHi":"अलेक्जेंडर ग्राहम बेल को 1876 में टेलीफोन के लिए पहला पेटेंट मिला।","statusHi":"machine_assisted_unverified"},
-    {"id":"q_inventions_discoveries_02","categoryId":"inventions_discoveries","difficulty":"MEDIUM","correctOptionIndex":1,
+    {"id":"q_inventions_discoveries_02","categoryId":"inventions_discoveries","difficulty":"EASY","correctOptionIndex":1,
       "questionEn":"Which scientist developed the theory of evolution by natural selection?","optionAEn":"Gregor Mendel","optionBEn":"Charles Darwin","optionCEn":"Louis Pasteur","optionDEn":"Isaac Newton",
       "explanationEn":"Charles Darwin proposed the theory of evolution by natural selection in his 1859 book \"On the Origin of Species.\"",
       "questionTa":"இயற்கைத் தேர்வு மூலம் பரிணாம வளர்ச்சிக் கொள்கையை உருவாக்கிய விஞ்ஞானி யார்?","optionATa":"கிரிகோர் மெண்டல்","optionBTa":"சார்லஸ் டார்வின்","optionCTa":"லூயி பாஸ்டர்","optionDTa":"ஐசக் நியூட்டன்",

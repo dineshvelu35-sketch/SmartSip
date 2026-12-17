@@ -1,20 +1,19 @@
 package com.smartsip.dailygk.util
 
 /** One entry in Settings > Explore More Apps. [playStoreUrl] must be a real, verified Play Store
- *  listing -- never a guessed or constructed one. */
+ *  listing, never a guessed or constructed one. */
 data class SiblingApp(val name: String, val playStoreUrl: String)
 
 /**
- * Other apps from this developer to list under Settings > Explore More Apps (spec section 8).
+ * Other apps published by the same company (Super Apps for India) on Google Play, shown under
+ * Settings > Explore More Apps. Each listing below was checked live on Google Play on
+ * 17 Dec 2026 (app name and developer "Super Apps for India" confirmed on the store page).
  *
- * Deliberately EMPTY: this repo (dineshvelu35-sketch/smartsip) has no confirmed Google Play
- * developer listing of its own yet, so there is no verified link to show. The spec is explicit
- * that an unverified or invented link must not appear here ("do not invent developer IDs or
- * application links... if publication links are not yet configured, hide unavailable entries"),
- * and SettingsScreen / ExploreMoreAppsScreen both already do that: the whole feature hides itself
- * automatically while this list is empty.
- *
- * To add a real app once it's published, add one line here -- nothing else needs to change:
- *   SiblingApp("App Name", "https://play.google.com/store/apps/details?id=com.example.app"),
+ * To add an app after it goes live, add one line. The Settings row hides itself if this list
+ * is ever empty.
  */
-val SiblingApps: List<SiblingApp> = emptyList()
+val SiblingApps: List<SiblingApp> = listOf(
+    SiblingApp("Thirukural - Tamil & English", "https://play.google.com/store/apps/details?id=com.timepassapps.kural"),
+    SiblingApp("Hanuman Chalisa Big Text", "https://play.google.com/store/apps/details?id=com.timepassapps.hanumanchalisa"),
+    SiblingApp("கந்த சஷ்டி கவசம் - பொருளுடன்", "https://play.google.com/store/apps/details?id=com.timepassapps.kavasam"),
+)

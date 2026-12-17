@@ -115,7 +115,7 @@ fun SmartSipNavGraph(container: AppContainer, startAtOnboarding: Boolean) {
             composable(Routes.HOME) {
                 HomeScreen(
                     container = container,
-                    onStartDailyQuiz = { navController.navigate(Routes.quizPlay("DAILY")) },
+                    onStartDailyQuiz = { navController.navigate(Routes.quizPlay("HOME_DAILY")) },
                     onCategoryClick = { navController.navigate(Routes.categoryDetail(it)) },
                     onExplore = { navController.navigateToTab(Routes.EXPLORE) },
                     onBrainWorkout = { navController.navigate(Routes.quizPlay("BRAIN_WORKOUT")) },
@@ -123,7 +123,7 @@ fun SmartSipNavGraph(container: AppContainer, startAtOnboarding: Boolean) {
                     onOnThisDay = { navController.navigate(Routes.CALENDAR) },
                     onSurpriseMe = {
                         scope.launch {
-                            surpriseFactText = container.contentRepository.getRandomFact(language)?.textFor(language)
+                            surpriseFactText = container.contentRepository.nextSurpriseFact(language, container.userPreferencesRepository)?.textFor(language)
                         }
                     },
                     onSearch = { navController.navigate(Routes.SEARCH) },

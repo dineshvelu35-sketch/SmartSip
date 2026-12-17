@@ -42,35 +42,79 @@ class UserPreferencesRepository(private val context: Context) {
         val TTS_ENABLED = booleanPreferencesKey("tts_enabled")
         val BILINGUAL_MODE = booleanPreferencesKey("bilingual_mode")
         val LAST_DAILY_FACT_DAY_OF_YEAR = intPreferencesKey("last_daily_fact_day_of_year")
-        fun seenQuestionsKey(difficulty: String) = stringSetPreferencesKey("seen_questions_$difficulty")
+        /** Pre-1.2 per-difficulty histories, folded into [USED_QUESTIONS] on first read. */
+        val LEGACY_SEEN = listOf("EASY", "MEDIUM", "HARD").map { stringSetPreferencesKey("seen_questions_$it") }
+        val USED_QUESTIONS = stringSetPreferencesKey("used_question_ids")
+        fun allocationKey(slot: String) = stringPreferencesKey("quiz_allocation_$slot")
+        val SURPRISE_FACT_ID = stringPreferencesKey("surprise_fact_id")
+        val SURPRISE_FACT_VIEWS = intPreferencesKey("surprise_fact_views")
+        val SURPRISE_SEEN = stringSetPreferencesKey("surprise_seen_fact_ids")
     }
 
     /**
-     * Question ids already shown for [difficulty] (Beginner/Intermediate/Advanced are kept as
-     * separate, non-overlapping pools per the spec; "Mixed" quizzes are not tracked here since
-     * they intentionally draw from every pool). Used by [com.smartsip.dailygk.domain.quiz.QuizEngine]
-     * to avoid repeating a question across sessions until its difficulty pool is exhausted, at
-     * which point the caller clears the set via [clearSeenQuestions] and the cycle restarts --
-     * the same "cycle, don't just randomize with replacement" approach already used for the
-     * daily fact in [com.smartsip.dailygk.data.repository.ContentRepository.getDailyFactForDay].
+     * Global quiz-question usage history: every question id already handed to any quiz mode.
+     * Kept in DataStore (not Room) so it survives restarts, language switches and APK updates
+     * without a database migration. Ids are language independent.
      */
-    fun seenQuestionIds(difficulty: String): Flow<Set<String>> =
-        context.dataStore.data.map { it[Keys.seenQuestionsKey(difficulty)] ?: emptySet() }
-
-    suspend fun markQuestionsSeen(difficulty: String, questionIds: Collection<String>) {
-        if (questionIds.isEmpty()) return
+    suspend fun usedQuestionIds(): Set<String> {
+        var result: Set<String> = emptySet()
         context.dataStore.edit { prefs ->
-            val key = Keys.seenQuestionsKey(difficulty)
-            prefs[key] = (prefs[key] ?: emptySet()) + questionIds
+            val legacy = Keys.LEGACY_SEEN.flatMap { prefs[it].orEmpty() }
+            if (legacy.isNotEmpty()) {
+                prefs[Keys.USED_QUESTIONS] = prefs[Keys.USED_QUESTIONS].orEmpty() + legacy
+                Keys.LEGACY_SEEN.forEach { prefs.remove(it) }
+            }
+            result = prefs[Keys.USED_QUESTIONS].orEmpty()
+        }
+        return result
+    }
+
+    /** Drops [released] (a pool that just started a new cycle), then records [picked]. */
+    suspend fun recordQuestionUse(released: Set<String>, picked: Collection<String>) {
+        if (released.isEmpty() && picked.isEmpty()) return
+        context.dataStore.edit { prefs ->
+            prefs[Keys.USED_QUESTIONS] = prefs[Keys.USED_QUESTIONS].orEmpty() - released + picked
         }
     }
 
-    suspend fun clearSeenQuestions(difficulty: String) {
-        context.dataStore.edit { it.remove(Keys.seenQuestionsKey(difficulty)) }
+    /** A scheduled quiz's allocation, stored as "period|id1,id2,...". */
+    suspend fun quizAllocation(slot: String): Pair<String, List<String>>? {
+        val raw = context.dataStore.data.first()[Keys.allocationKey(slot)] ?: return null
+        val period = raw.substringBefore('|', "")
+        val ids = raw.substringAfter('|', "").split(',').filter { it.isNotBlank() }
+        return if (period.isEmpty() || ids.isEmpty()) null else period to ids
+    }
+
+    suspend fun setQuizAllocation(slot: String, period: String, ids: List<String>) {
+        context.dataStore.edit { it[Keys.allocationKey(slot)] = period + "|" + ids.joinToString(",") }
+    }
+
+    /** Clears the usage history and scheduled allocations (Settings > Reset learning progress). */
+    suspend fun clearQuestionHistory(slots: Collection<String>) {
+        context.dataStore.edit { prefs ->
+            prefs.remove(Keys.USED_QUESTIONS)
+            Keys.LEGACY_SEEN.forEach { prefs.remove(it) }
+            slots.forEach { prefs.remove(Keys.allocationKey(it)) }
+        }
+    }
+
+    data class SurpriseState(val factId: String?, val views: Int, val seen: Set<String>)
+
+    suspend fun surpriseState(): SurpriseState {
+        val p = context.dataStore.data.first()
+        return SurpriseState(p[Keys.SURPRISE_FACT_ID], p[Keys.SURPRISE_FACT_VIEWS] ?: 0, p[Keys.SURPRISE_SEEN].orEmpty())
+    }
+
+    suspend fun setSurpriseState(state: SurpriseState) {
+        context.dataStore.edit { prefs ->
+            if (state.factId == null) prefs.remove(Keys.SURPRISE_FACT_ID) else prefs[Keys.SURPRISE_FACT_ID] = state.factId
+            prefs[Keys.SURPRISE_FACT_VIEWS] = state.views
+            prefs[Keys.SURPRISE_SEEN] = state.seen
+        }
     }
 
     val themeMode: Flow<AppThemeMode> = context.dataStore.data.map { prefs ->
-        prefs[Keys.THEME_MODE]?.let { runCatching { AppThemeMode.valueOf(it) }.getOrNull() } ?: AppThemeMode.SYSTEM
+        prefs[Keys.THEME_MODE]?.let { runCatching { AppThemeMode.valueOf(it) }.getOrNull() } ?: AppThemeMode.LIGHT
     }
 
     suspend fun setThemeMode(mode: AppThemeMode) {

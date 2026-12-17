@@ -88,7 +88,7 @@
       "questionHi":"एक क्रिकेट टीम में मैदान पर एक समय में कितने खिलाड़ी होते हैं?","optionAHi":"9","optionBHi":"10","optionCHi":"11","optionDHi":"12",
       "explanationHi":"एक क्रिकेट टीम में कप्तान और विकेटकीपर सहित 11 खिलाड़ी मैदान पर उतरते हैं।","statusHi":"machine_assisted_unverified"},
 
-    {"id":"q_constitution_01","categoryId":"constitution","difficulty":"MEDIUM","correctOptionIndex":1,
+    {"id":"q_constitution_01","categoryId":"constitution","difficulty":"EASY","correctOptionIndex":1,
       "questionEn":"Who is regarded as the chief architect of the Indian Constitution?","optionAEn":"Jawaharlal Nehru","optionBEn":"B. R. Ambedkar","optionCEn":"Mahatma Gandhi","optionDEn":"Rajendra Prasad",
       "explanationEn":"Dr. B. R. Ambedkar chaired the Constitution's Drafting Committee and is regarded as its chief architect.",
       "questionTa":"இந்திய அரசியலமைப்பின் முதன்மை சிற்பியாகக் கருதப்படுபவர் யார்?","optionATa":"ஜவகர்லால் நேரு","optionBTa":"பி.ஆர். அம்பேத்கர்","optionCTa":"மகாத்மா காந்தி","optionDTa":"ராஜேந்திர பிரசாத்",

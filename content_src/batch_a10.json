@@ -605,7 +605,7 @@
   {
    "id": "q_national_symbols_a10_05",
    "categoryId": "national_symbols",
-   "difficulty": "MEDIUM",
+   "difficulty": "HARD",
    "correctOptionIndex": 2,
    "questionEn": "From which text is the motto 'Satyameva Jayate' taken?",
    "optionAEn": "Bhagavad Gita",
@@ -1770,7 +1770,7 @@
    "id": "q_mixed_gk_a10_12",
    "categoryId": "mixed_gk",
    "type": "TRUE_FALSE",
-   "difficulty": "MEDIUM",
+   "difficulty": "EASY",
    "correctOptionIndex": 1,
    "questionEn": "Bats are completely blind.",
    "optionAEn": "True",

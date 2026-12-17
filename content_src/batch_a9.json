@@ -638,7 +638,7 @@
   {
    "id": "q_art_culture_a9_06",
    "categoryId": "art_culture",
-   "difficulty": "MEDIUM",
+   "difficulty": "HARD",
    "correctOptionIndex": 2,
    "questionEn": "Pattachitra, a traditional cloth-based scroll painting, belongs mainly to which state?",
    "optionAEn": "Rajasthan",
@@ -704,7 +704,7 @@
   {
    "id": "q_art_culture_a9_08",
    "categoryId": "art_culture",
-   "difficulty": "HARD",
+   "difficulty": "MEDIUM",
    "correctOptionIndex": 3,
    "questionEn": "The ruins of Hampi, a UNESCO World Heritage Site, were once the capital of which empire?",
    "optionAEn": "Chola Empire",
@@ -1104,7 +1104,7 @@
   {
    "id": "q_important_days_a9_06",
    "categoryId": "important_days",
-   "difficulty": "HARD",
+   "difficulty": "MEDIUM",
    "correctOptionIndex": 1,
    "questionEn": "National Mathematics Day on 22 December honours which mathematician's birth anniversary?",
    "optionAEn": "Swami Vivekananda",
@@ -1137,7 +1137,7 @@
   {
    "id": "q_important_days_a9_07",
    "categoryId": "important_days",
-   "difficulty": "MEDIUM",
+   "difficulty": "HARD",
    "correctOptionIndex": 3,
    "questionEn": "World Population Day is observed on which date?",
    "optionAEn": "11 June",
@@ -1372,7 +1372,7 @@
    "id": "q_important_days_a9_14",
    "categoryId": "important_days",
    "type": "TRUE_FALSE",
-   "difficulty": "MEDIUM",
+   "difficulty": "EASY",
    "correctOptionIndex": 0,
    "questionEn": "Teachers' Day in India is celebrated on 5 September.",
    "optionAEn": "True",
@@ -1471,7 +1471,7 @@
   {
    "id": "q_economics_a9_03",
    "categoryId": "economics",
-   "difficulty": "MEDIUM",
+   "difficulty": "HARD",
    "correctOptionIndex": 3,
    "questionEn": "In which year did India's First Five-Year Plan begin?",
    "optionAEn": "1947",
@@ -1838,7 +1838,7 @@
    "id": "q_economics_a9_14",
    "categoryId": "economics",
    "type": "TRUE_FALSE",
-   "difficulty": "HARD",
+   "difficulty": "MEDIUM",
    "correctOptionIndex": 1,
    "questionEn": "The Reserve Bank of India is a privately owned bank run by commercial lenders.",
    "optionAEn": "True",

@@ -92,7 +92,7 @@
     <string name="quiz_mode_daily">Daily Quiz</string>
     <string name="quiz_mode_daily_desc">10 questions, once a day</string>
     <string name="quiz_mode_quick">Quick Quiz</string>
-    <string name="quiz_mode_quick_desc">5 random questions</string>
+    <string name="quiz_mode_quick_desc">20 questions at your chosen level</string>
     <string name="quiz_mode_topic">Topic Quiz</string>
     <string name="quiz_mode_topic_desc">Pick a category to practice</string>
     <string name="quiz_mode_rapid_fire">Rapid Fire</string>
@@ -298,7 +298,6 @@
     <string name="settings_reset_progress">Reset learning progress</string>
     <string name="settings_reset_progress_confirm">This permanently deletes your XP, streaks, quiz history and achievements on this device. This can\'t be undone. Continue?</string>
 
-    <string name="settings_app_version">App version</string>
     <string name="settings_content_references">Content references</string>
     <string name="settings_rate_app">Rate SmartSip</string>
     <string name="settings_help_support">Help &amp; support</string>

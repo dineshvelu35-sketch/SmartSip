@@ -72,7 +72,7 @@
     <string name="quiz_mode_daily">தினசரி வினாடி வினா</string>
     <string name="quiz_mode_daily_desc">10 கேள்விகள், ஒரு நாளுக்கு ஒருமுறை</string>
     <string name="quiz_mode_quick">விரைவு வினாடி வினா</string>
-    <string name="quiz_mode_quick_desc">5 சீரற்ற கேள்விகள்</string>
+    <string name="quiz_mode_quick_desc">நீங்கள் தேர்ந்த நிலையில் 20 கேள்விகள்</string>
     <string name="quiz_mode_topic">தலைப்பு வினாடி வினா</string>
     <string name="quiz_mode_topic_desc">பயிற்சிக்கு ஒரு பிரிவைத் தேர்ந்தெடுக்கவும்</string>
     <string name="quiz_mode_rapid_fire">ரேபிட் ஃபயர்</string>
@@ -247,7 +247,6 @@
     <string name="settings_clear_search_history">தேடல் வரலாற்றை அழி</string>
     <string name="settings_reset_progress">கற்றல் முன்னேற்றத்தை மீட்டமை</string>
     <string name="settings_reset_progress_confirm">இது இந்தச் சாதனத்தில் உங்கள் XP, தொடர் நாட்கள், வினாடி வினா வரலாறு மற்றும் சாதனைகளை நிரந்தரமாக நீக்கும். இதைத் திரும்பப் பெற முடியாது. தொடரவா?</string>
-    <string name="settings_app_version">பயன்பாட்டுப் பதிப்பு</string>
     <string name="settings_content_references">உள்ளடக்கக் குறிப்புகள்</string>
     <string name="settings_rate_app">SmartSip-ஐ மதிப்பிடு</string>
     <string name="settings_help_support">உதவி &amp; ஆதரவு</string>

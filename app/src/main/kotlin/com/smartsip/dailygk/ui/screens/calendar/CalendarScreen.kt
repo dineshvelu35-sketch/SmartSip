@@ -69,7 +69,7 @@ fun CalendarScreen(container: AppContainer, onBack: () -> Unit) {
         }
     }
     LaunchedEffect(selected) {
-        fact = if (selected.isAfter(today)) null else container.contentRepository.getDailyFactForDay(selected.dayOfYear)
+        fact = if (selected.isAfter(today)) null else container.contentRepository.getDailyFactForDate(selected)
         events = container.contentRepository.getHistoricalEventsForMonthDay(
             "%02d-%02d".format(selected.monthValue, selected.dayOfMonth)
         )

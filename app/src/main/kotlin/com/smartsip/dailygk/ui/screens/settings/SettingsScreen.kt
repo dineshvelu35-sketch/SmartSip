@@ -229,15 +229,11 @@ fun SettingsScreen(
                     context.startActivity(Intent.createChooser(send, context.getString(R.string.settings_refer_a_friend)))
                 },
             )
-            // Hidden rather than shown empty: SiblingApps is empty until this developer has a
-            // verified Play Store listing to point to (see util/SiblingApps.kt).
+            // Hidden if no verified listing is configured (see util/SiblingApps.kt).
             if (SiblingApps.isNotEmpty()) {
                 ListItem(headlineContent = { Text(stringResource(R.string.settings_explore_more_apps)) }, modifier = Modifier.clickable(onClick = onExploreMoreApps))
             }
             ListItem(headlineContent = { Text(stringResource(R.string.privacy_policy_title)) }, modifier = Modifier.clickable(onClick = onPrivacyPolicy))
-            ListItem(headlineContent = { Text(stringResource(R.string.settings_app_version)) }, supportingContent = { Text("${com.smartsip.dailygk.BuildConfig.VERSION_NAME} (${com.smartsip.dailygk.BuildConfig.VERSION_CODE})") })
-            Text(stringResource(R.string.exam_disclaimer), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp, 8.dp))
-            Text(stringResource(R.string.translation_review_notice), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp, 0.dp))
         }
     }
 

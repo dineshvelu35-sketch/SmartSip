@@ -72,16 +72,21 @@ object SmartSipExtraColors {
  * `dynamicDarkColorScheme`) — the brand palette in spec section 16 is fixed and must render
  * identically on every device, not be tinted by the user's wallpaper.
  */
+/** Light and Dark ignore the phone setting; only Follow System reads it. Unit tested for all six combinations. */
+inline fun resolveDarkTheme(themeMode: AppThemeMode, systemIsDark: () -> Boolean): Boolean = when (themeMode) {
+    AppThemeMode.LIGHT -> false
+    AppThemeMode.DARK -> true
+    AppThemeMode.SYSTEM -> systemIsDark()
+}
+
 @Composable
 fun SmartSipTheme(
     themeMode: AppThemeMode,
     content: @Composable () -> Unit,
 ) {
-    val useDarkTheme = when (themeMode) {
-        AppThemeMode.LIGHT -> false
-        AppThemeMode.DARK -> true
-        AppThemeMode.SYSTEM -> isSystemInDarkTheme()
-    }
+    // isSystemInDarkTheme() is evaluated only for SYSTEM, so a Light or Dark choice never
+    // recomposes when the phone's dark mode changes.
+    val useDarkTheme = resolveDarkTheme(themeMode) { isSystemInDarkTheme() }
     val colorScheme = if (useDarkTheme) DarkColors else LightColors
 
     val view = LocalView.current

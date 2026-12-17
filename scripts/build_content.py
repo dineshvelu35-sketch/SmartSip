@@ -151,9 +151,59 @@ def main() -> int:
                 fail(f"Fact '{f['id']}' missing text{lang}")
             f.setdefault(f"status{lang}", "machine_assisted_unverified")
         clean_f.append(f)
-    if dropped:
-        print(f"NOTE: dropped {len(dropped)} duplicate items: {dropped[:10]}")
     all_questions, all_facts = clean_q, clean_f
+
+    # ---- 2c. Same fact, different wording (spec: no overlapping questions) ----
+    # Two MCQs with the same correct answer whose question words overlap, or two True/False
+    # statements that mostly share their words, test the same fact. The later one (in batch
+    # order) is dropped. Pairs reviewed by hand as genuinely different facts are listed here.
+    distinct_fact_pairs = {
+        frozenset(("q_national_symbols_a10_06", "q_books_authors_a5_09")),   # song author vs novel author
+        frozenset(("q_indian_history_a1_14", "q_ap_telangana_gk_a8_12")),    # Fatehpur Sikri vs Charminar
+    }
+    stop = set("the a an of in is was which what who whom to by for on at and or as with from that this "
+               "its it be are were has have had does did do known called first name".split())
+
+    def words(text: str) -> set:
+        return {w for w in norm(text).split() if w not in stop and len(w) > 1}
+
+    def correct_answer(q: dict):
+        if q["type"] == "TRUE_FALSE":
+            return None
+        return norm(q[f"option{'ABCD'[q['correctOptionIndex']]}En"])
+
+    kept_q, by_answer, tf_kept = [], {}, []
+    for q in all_questions:
+        w, ans = words(q["questionEn"]), correct_answer(q)
+        peers = tf_kept if ans is None else by_answer.get(ans, [])
+        threshold = 0.5 if ans is None else 0.3
+        clash = next((p for p, pw in peers
+                      if len(w & pw) / max(1, len(w | pw)) >= threshold
+                      and frozenset((p["id"], q["id"])) not in distinct_fact_pairs), None)
+        if clash is not None and not q.get("imageAssetName"):
+            dropped.append(("question", q["id"]))
+            continue
+        (tf_kept if ans is None else by_answer.setdefault(ans, [])).append((q, w))
+        kept_q.append(q)
+    kept_f, fact_words = [], []
+    for f in all_facts:
+        w = words(f["textEn"])
+        if any(len(w & pw) / max(1, len(w | pw)) >= 0.7 for pw in fact_words):
+            dropped.append(("fact", f["id"]))
+            continue
+        fact_words.append(w)
+        kept_f.append(f)
+    all_questions, all_facts = kept_q, kept_f
+    if dropped:
+        print(f"NOTE: dropped {len(dropped)} duplicate items (exact or same fact)")
+
+    # Did You Know rotation order: batch order, so facts added later are appended and never
+    # reshuffle the days already in the current cycle (see ContentRepository.getDailyFactForDate).
+    position = 0
+    for f in all_facts:
+        if f.get("isDailyFact"):
+            position += 1
+            f["dayOfYear"] = position
 
     # ---- 3. Historical events ----
     he_path = SRC / "historical_events.json"
@@ -175,17 +225,25 @@ def main() -> int:
         warn("content_src/historical_events.json not found; skipping")
 
     # ---- 4. Word of the Day ----
-    wod_path = SRC / "word_of_day.json"
+    wod_files = sorted(SRC.glob("word_of_day*.json"))
     all_words: list[dict] = []
-    if wod_path.exists():
-        wod_data = load_json(wod_path)
+    if wod_files:
+        wod_data = [w for wf in wod_files for w in load_json(wf)]
         for w in wod_data:
+            for lang in ("Ta", "Te", "Hi"):
+                w.setdefault(f"status{lang}", "machine_assisted_unverified")
             if w["id"] in seen_ids:
                 fail(f"Duplicate id '{w['id']}' (word of day)")
             seen_ids.add(w["id"])
-            if not w.get("wordEn", "").strip() or not w.get("meaningEn", "").strip():
-                fail(f"Word of day '{w['id']}' has blank wordEn/meaningEn")
+            for field in ("wordEn", "pronunciation", "meaningEn", "exampleEn", "meaningTa", "meaningTe", "meaningHi"):
+                if not str(w.get(field, "")).strip():
+                    fail(f"Word of day '{w['id']}' has blank {field}")
             all_words.append(w)
+        spellings = [w["wordEn"].strip().lower() for w in all_words]
+        for dup in sorted({x for x in spellings if spellings.count(x) > 1}):
+            fail(f"Word of the Day '{dup}' appears more than once")
+        if sorted(w["dayIndex"] for w in all_words) != list(range(1, len(all_words) + 1)):
+            fail("Word of the Day dayIndex values must be exactly 1..N with no gaps or repeats")
     else:
         warn("content_src/word_of_day.json not found; skipping")
 
@@ -232,6 +290,13 @@ def main() -> int:
     write_array("historical_events.json", all_events)
     write_array("word_of_day.json", all_words)
     write_array("mock_tests.json", mock_tests)
+    # Items dropped as duplicates may already be on devices from an earlier pack; the seeder
+    # deletes these ids so they leave the quiz and fact pools after an update.
+    retired = {"questionIds": sorted(i for t, i in dropped if t == "question"),
+               "factIds": sorted(i for t, i in dropped if t == "fact")}
+    with (ASSETS / "retired.json").open("w", encoding="utf-8") as f:
+        json.dump(retired, f, separators=(",", ":"))
+    print(f"wrote retired.json ({len(retired['questionIds'])} questions, {len(retired['factIds'])} facts)")
 
     # ---- 7. Summary report ----
     def lang_coverage(items: list[dict], base_field: str) -> dict:
@@ -252,6 +317,10 @@ def main() -> int:
         by_type[t] = by_type.get(t, 0) + 1
     for t, c in sorted(by_type.items()):
         print(f"   - {t:14s}: {c}")
+    by_diff: dict[str, int] = {}
+    for q in all_questions:
+        by_diff[q["difficulty"]] = by_diff.get(q["difficulty"], 0) + 1
+    print(f"   by difficulty     : {dict(sorted(by_diff.items()))}")
     print(f"Historical events    : {len(all_events)}")
     print(f"Word of the Day      : {len(all_words)}")
     print(f"Mock tests generated : {len(mock_tests)} x {length} questions each")

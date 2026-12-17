@@ -45,7 +45,8 @@ val QuizModes = listOf(
 /** Falls back to the mode's raw id (e.g. "RETRY_INCORRECT") when it isn't one of the picker's
  *  named modes -- that id is never shown to a user directly except inside share text, where it's
  *  still better than a crash from an unmapped string resource. */
-fun quizModeTitleRes(mode: String): Int? = QuizModes.firstOrNull { it.mode == mode }?.titleRes
+fun quizModeTitleRes(mode: String): Int? =
+    if (mode == "HOME_DAILY") R.string.home_daily_quiz_cta else QuizModes.firstOrNull { it.mode == mode }?.titleRes
 
 /** Maps a stored difficulty value (EASY/MEDIUM/HARD, or null for Mixed) to its display string --
  *  Beginner/Intermediate/Advanced (spec section 5). The internal EASY/MEDIUM/HARD identifiers are

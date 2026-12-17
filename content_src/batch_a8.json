@@ -770,7 +770,7 @@
   {
    "id": "q_countries_capitals_currencies_a8_10",
    "categoryId": "countries_capitals_currencies",
-   "difficulty": "HARD",
+   "difficulty": "MEDIUM",
    "correctOptionIndex": 2,
    "questionEn": "Which is the currency of Bangladesh?",
    "optionAEn": "Rupee",
@@ -1005,7 +1005,7 @@
   {
    "id": "q_tamil_nadu_gk_a8_03",
    "categoryId": "tamil_nadu_gk",
-   "difficulty": "MEDIUM",
+   "difficulty": "HARD",
    "correctOptionIndex": 3,
    "questionEn": "Who wrote the Tamil epic Silappathikaram?",
    "optionAEn": "Thiruvalluvar",
@@ -1236,7 +1236,7 @@
   {
    "id": "q_tamil_nadu_gk_a8_10",
    "categoryId": "tamil_nadu_gk",
-   "difficulty": "MEDIUM",
+   "difficulty": "EASY",
    "correctOptionIndex": 1,
    "questionEn": "In which city is the Meenakshi Amman Temple located?",
    "optionAEn": "Thanjavur",
@@ -1372,7 +1372,7 @@
    "id": "q_tamil_nadu_gk_a8_14",
    "categoryId": "tamil_nadu_gk",
    "type": "TRUE_FALSE",
-   "difficulty": "MEDIUM",
+   "difficulty": "EASY",
    "correctOptionIndex": 0,
    "questionEn": "Tamil Nadu shares a border with Kerala.",
    "optionAEn": "True",
@@ -1570,7 +1570,7 @@
   {
    "id": "q_ap_telangana_gk_a8_06",
    "categoryId": "ap_telangana_gk",
-   "difficulty": "MEDIUM",
+   "difficulty": "HARD",
    "correctOptionIndex": 1,
    "questionEn": "Who is regarded as the Adikavi (first poet) of Telugu literature?",
    "optionAEn": "Pothana",
@@ -1636,7 +1636,7 @@
   {
    "id": "q_ap_telangana_gk_a8_08",
    "categoryId": "ap_telangana_gk",
-   "difficulty": "EASY",
+   "difficulty": "MEDIUM",
    "correctOptionIndex": 2,
    "questionEn": "Which river is known as the Dakshina Ganga?",
    "optionAEn": "Krishna",
@@ -1838,7 +1838,7 @@
    "id": "q_ap_telangana_gk_a8_14",
    "categoryId": "ap_telangana_gk",
    "type": "TRUE_FALSE",
-   "difficulty": "HARD",
+   "difficulty": "MEDIUM",
    "correctOptionIndex": 0,
    "questionEn": "The Amaravati Stupa is an ancient Buddhist monument.",
    "optionAEn": "True",

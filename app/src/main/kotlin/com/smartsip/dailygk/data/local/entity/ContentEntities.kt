@@ -33,7 +33,7 @@ data class FactEntity(
     @PrimaryKey val id: String,
     val categoryId: String,
     val isDailyFact: Boolean,
-    /** 1..366, only set when [isDailyFact] is true. Day-of-year the fact is scheduled for. */
+    /** Position in the Did You Know rotation (1..N, assigned by scripts/build_content.py; new facts are appended). Kept under its original column name to avoid a schema change. Was: day-of-year the fact is scheduled for. */
     val dayOfYear: Int? = null,
     val difficulty: String,
     val sourceReference: String? = null,

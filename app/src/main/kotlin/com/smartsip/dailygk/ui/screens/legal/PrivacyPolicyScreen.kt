@@ -57,11 +57,13 @@ fun PrivacyPolicyScreen(onBack: () -> Unit) {
                     Text(stringResource(bodyRes), style = MaterialTheme.typography.bodyMedium)
                 }
             }
-            Text(
-                stringResource(R.string.privacy_policy_offline_note),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            for (note in listOf(R.string.privacy_policy_offline_note, R.string.exam_disclaimer, R.string.translation_review_notice)) {
+                Text(
+                    stringResource(note),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }

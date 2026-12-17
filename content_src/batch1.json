@@ -74,7 +74,7 @@
       "explanationTe":"అహింసా ఉద్యమానికి నాయకత్వం వహించినందుకు మహాత్మా గాంధీని జాతిపితగా గౌరవిస్తారు.","statusTe":"machine_assisted_unverified",
       "questionHi":"भारत में \"राष्ट्रपिता\" किसे कहा जाता है?","optionAHi":"जवाहरलाल नेहरू","optionBHi":"महात्मा गांधी","optionCHi":"सरदार पटेल","optionDHi":"बी.आर. अंबेडकर",
       "explanationHi":"अहिंसक स्वतंत्रता आंदोलन का नेतृत्व करने के कारण महात्मा गांधी को राष्ट्रपिता कहा जाता है।","statusHi":"machine_assisted_unverified"},
-    {"id":"q_india_gk_03","categoryId":"india_gk","difficulty":"MEDIUM","correctOptionIndex":2,
+    {"id":"q_india_gk_03","categoryId":"india_gk","difficulty":"EASY","correctOptionIndex":2,
       "questionEn":"What is the national animal of India?","optionAEn":"Lion","optionBEn":"Elephant","optionCEn":"Tiger","optionDEn":"Leopard",
       "explanationEn":"The Bengal tiger was declared India's national animal in 1973, the same year Project Tiger was launched.",
       "questionTa":"இந்தியாவின் தேசிய விலங்கு எது?","optionATa":"சிங்கம்","optionBTa":"யானை","optionCTa":"புலி","optionDTa":"சிறுத்தை",

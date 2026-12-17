@@ -1,11 +1,11 @@
 package com.smartsip.dailygk.data.backup
 
+import com.smartsip.dailygk.domain.quiz.QuestionAllocator
 import android.content.ContentValues
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import com.smartsip.dailygk.data.datastore.UserPreferencesRepository
 import com.smartsip.dailygk.data.local.AppDatabase
-import com.smartsip.dailygk.data.model.DifficultyLevel
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -97,10 +97,9 @@ class BackupManager(private val db: AppDatabase, private val prefs: UserPreferen
     /** Permanently deletes all learning progress (Settings > Reset learning progress). */
     suspend fun resetProgress() {
         db.runInTransaction { deleteAllUserRows(db.openHelper.writableDatabase) }
-        // The per-difficulty "already seen" question pools (spec section 5) are learning
-        // progress too, even though they live in DataStore rather than Room -- without this a
-        // "reset" would still silently skip questions the user had already seen.
-        for (d in DifficultyLevel.entries) prefs.clearSeenQuestions(d.name)
+        // The quiz usage history lives in DataStore, not Room; without this a reset would
+        // still skip every question the user had already been shown.
+        prefs.clearQuestionHistory(QuestionAllocator.Slot.entries.map { it.name })
     }
 
     private fun deleteAllUserRows(sqlite: androidx.sqlite.db.SupportSQLiteDatabase) {

@@ -9,6 +9,7 @@ import com.smartsip.dailygk.data.local.entity.BookmarkedContentType
 import com.smartsip.dailygk.data.local.entity.QuestionEntity
 import com.smartsip.dailygk.data.model.Language
 import com.smartsip.dailygk.domain.gamification.GamificationEngine
+import com.smartsip.dailygk.domain.quiz.QuestionAllocator.Slot
 import com.smartsip.dailygk.domain.quiz.QuizEngine
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -51,6 +52,13 @@ data class QuizPlayUiState(
 )
 
 const val RAPID_FIRE_SECONDS_PER_QUESTION = 15
+private const val REASONING_PREFIX = "q_reasoning"
+private const val SCHEDULED_DAILY_COUNT = 10
+private const val WEEKLY_COUNT = 15
+/** Every free-play mode: 20 questions at the chosen difficulty. */
+private const val SESSION_COUNT = 20
+/** Both players answer the same 10 questions: 20 answers per session. */
+private const val TWO_PLAYER_COUNT = 10
 
 class QuizPlayViewModel(
     private val container: AppContainer,
@@ -70,7 +78,7 @@ class QuizPlayViewModel(
     private val random = kotlin.random.Random(
         when (mode) {
             "WEEKLY_CHALLENGE" -> today.get(WeekFields.ISO.weekBasedYear()) * 100L + today.get(WeekFields.ISO.weekOfWeekBasedYear())
-            "DAILY" -> today.toEpochDay()          // same 10 questions all day
+            "DAILY", "HOME_DAILY" -> today.toEpochDay()
             else -> System.nanoTime()
         }
     )
@@ -114,58 +122,40 @@ class QuizPlayViewModel(
             return content.getQuestionsByIds(wrong).shuffled(random)
         }
         val pool = content.getAllQuestionsAvailableIn(language)
-        val reasoningPrefix = "q_reasoning"
-        if (mode == "BRAIN_WORKOUT") {
-            // 5 GK questions + 1 logical-reasoning question (existing question database).
-            val gk = QuizEngine.selectQuestions(pool.filter { !it.id.startsWith(reasoningPrefix) && it.type == "STANDARD_MCQ" }, 5, null, null, null, random)
-            val logic = pool.filter { it.id.startsWith(reasoningPrefix) }.shuffled(random).take(1)
-            return gk + logic
-        }
-        val count = when (mode) {
-            "DAILY" -> 10
-            "QUICK" -> 5
-            "RAPID_FIRE" -> 10
-            "SURVIVAL" -> 30
-            "MIXED", "WEEKLY_CHALLENGE", "PRACTICE" -> 15
-            "TOPIC" -> 10
-            "TRUE_FALSE", "FACT_OR_MYTH" -> 10
-            "PICTURE" -> 10
-            "TWO_PLAYER" -> 5
-            else -> 10
-        }
-        val type = when (mode) {
-            "TRUE_FALSE", "FACT_OR_MYTH" -> "TRUE_FALSE"
-            "PICTURE" -> "PICTURE_MCQ"
-            else -> null
-        }
-        // Picture questions only belong in the Picture quiz; reasoning is reserved for Brain Workout.
-        var base = pool.filter { it.id.startsWith(reasoningPrefix).not() }
-        if (type == null) base = base.filter { it.type != "PICTURE_MCQ" }
-        val category = if (mode == "TOPIC") categoryId else null
+        val picker = container.questionPicker
+        val byId = pool.associateBy { it.id }
+        // Reasoning questions belong only to the Brain Workout and picture questions only to the
+        // Picture quiz, so no other mode can ever draw them.
+        val reasoning = pool.filter { it.id.startsWith(REASONING_PREFIX) }
+        val gk = pool.filter { !it.id.startsWith(REASONING_PREFIX) }
+        val general = gk.filter { it.type != "PICTURE_MCQ" }
+        val intermediate = general.filter { it.difficulty == "MEDIUM" }
 
-        // Beginner/Intermediate/Advanced are separate, non-repeating pools (spec section 5):
-        // don't show a question again until every question in that difficulty has been seen,
-        // then cycle. "Mixed" (difficulty == null) intentionally draws from every pool, so it
-        // isn't tracked as one of the three tiers.
-        val seenForDifficulty = if (difficulty != null) {
-            val prefs = container.userPreferencesRepository
-            val seen = prefs.seenQuestionIds(difficulty).first()
-            if (QuizEngine.isDifficultyPoolExhausted(base, difficulty, count, seen)) {
-                prefs.clearSeenQuestions(difficulty)
-                emptySet()
-            } else seen
-        } else emptySet()
-
-        val picked = QuizEngine.selectQuestions(base, count, category, difficulty, type, random, excludeIds = seenForDifficulty)
-        if (difficulty != null && picked.isNotEmpty()) {
-            container.userPreferencesRepository.markQuestionsSeen(difficulty, picked.map { it.id })
+        return when (mode) {
+            "HOME_DAILY" -> picker.scheduled(Slot.HOME_DAILY, byId, listOf(intermediate to SCHEDULED_DAILY_COUNT), random)
+            "DAILY" -> picker.scheduled(Slot.DAILY, byId, listOf(intermediate to SCHEDULED_DAILY_COUNT), random)
+            // 5 Intermediate GK questions + 1 logical-reasoning question, fixed for the day.
+            "BRAIN_WORKOUT" -> picker.scheduled(
+                Slot.BRAIN_WORKOUT, byId,
+                listOf(intermediate.filter { it.type == "STANDARD_MCQ" } to 5, reasoning to 1), random,
+            )
+            "WEEKLY_CHALLENGE" -> picker.scheduled(
+                Slot.WEEKLY, byId, listOf(general.filter { it.difficulty != "EASY" } to WEEKLY_COUNT), random,
+            )
+            else -> {
+                val type = when (mode) {
+                    "TRUE_FALSE", "FACT_OR_MYTH" -> "TRUE_FALSE"
+                    "PICTURE" -> "PICTURE_MCQ"
+                    else -> null
+                }
+                var eligible = if (type == null) general else gk.filter { it.type == type }
+                if (mode == "TOPIC" && categoryId != null) eligible = eligible.filter { it.categoryId == categoryId }
+                // Beginner, Intermediate and Advanced are separate pools: a short pool is never
+                // topped up from another difficulty. "Mixed" (null) draws from all three.
+                if (difficulty != null) eligible = eligible.filter { it.difficulty == difficulty }
+                picker.fresh(eligible, if (mode == "TWO_PLAYER") TWO_PLAYER_COUNT else SESSION_COUNT, random)
+            }
         }
-        // If the chosen difficulty has too few questions, top up from other difficulties rather than showing a near-empty quiz.
-        if (difficulty != null && picked.size < minOf(count, 5)) {
-            val extra = QuizEngine.selectQuestions(base.filter { it !in picked }, count - picked.size, category, null, type, random)
-            return picked + extra
-        }
-        return picked
     }
 
     private fun showQuestion(index: Int) {
@@ -338,7 +328,7 @@ class QuizPlayViewModel(
 
             // Completion rewards follow the spec table and fire once per day/week, never on replay.
             when (mode) {
-                "DAILY" -> if (!progress.hasAlreadyAwardedToday(GamificationEngine.REASON_QUIZ_COMPLETION)) {
+                "DAILY", "HOME_DAILY" -> if (!progress.hasAlreadyAwardedToday(GamificationEngine.REASON_QUIZ_COMPLETION)) {
                     progress.awardXp(GamificationEngine.XP_QUIZ_COMPLETION_BONUS, GamificationEngine.REASON_QUIZ_COMPLETION, state.attemptId.toString())
                     bonusXp += GamificationEngine.XP_QUIZ_COMPLETION_BONUS
                 }

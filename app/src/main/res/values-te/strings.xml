@@ -72,7 +72,7 @@
     <string name="quiz_mode_daily">రోజువారీ క్విజ్</string>
     <string name="quiz_mode_daily_desc">10 ప్రశ్నలు, రోజుకు ఒకసారి</string>
     <string name="quiz_mode_quick">క్విక్ క్విజ్</string>
-    <string name="quiz_mode_quick_desc">5 యాదృచ్ఛిక ప్రశ్నలు</string>
+    <string name="quiz_mode_quick_desc">మీరు ఎంచుకున్న స్థాయిలో 20 ప్రశ్నలు</string>
     <string name="quiz_mode_topic">టాపిక్ క్విజ్</string>
     <string name="quiz_mode_topic_desc">సాధన కోసం ఒక వర్గాన్ని ఎంచుకోండి</string>
     <string name="quiz_mode_rapid_fire">రాపిడ్ ఫైర్</string>
@@ -247,7 +247,6 @@
     <string name="settings_clear_search_history">శోధన చరిత్రను తొలగించు</string>
     <string name="settings_reset_progress">అభ్యాస పురోగతిని రీసెట్ చేయి</string>
     <string name="settings_reset_progress_confirm">ఇది ఈ పరికరంలోని మీ XP, స్ట్రీక్‌లు, క్విజ్ చరిత్ర మరియు విజయాలను శాశ్వతంగా తొలగిస్తుంది. దీన్ని వెనక్కి తీసుకోలేరు. కొనసాగించాలా?</string>
-    <string name="settings_app_version">యాప్ వెర్షన్</string>
     <string name="settings_content_references">కంటెంట్ ప్రస్తావనలు</string>
     <string name="settings_rate_app">SmartSip కు రేటింగ్ ఇవ్వండి</string>
     <string name="settings_help_support">సహాయం &amp; మద్దతు</string>

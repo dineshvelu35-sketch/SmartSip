@@ -31,7 +31,7 @@
       "textHi":"दर्ज इतिहास में सबसे छोटा युद्ध 1896 का एंग्लो-ज़ांज़ीबार युद्ध था, जो लगभग 38 मिनट तक चला।","statusHi":"machine_assisted_unverified"}
   ],
   "questions": [
-    {"id":"q_important_days_01","categoryId":"important_days","difficulty":"MEDIUM","correctOptionIndex":0,
+    {"id":"q_important_days_01","categoryId":"important_days","difficulty":"HARD","correctOptionIndex":0,
       "questionEn":"National Science Day in India is celebrated on which date, commemorating the discovery of the Raman Effect?","optionAEn":"28 February","optionBEn":"11 May","optionCEn":"14 September","optionDEn":"5 September",
       "explanationEn":"National Science Day is celebrated on 28 February, the day C. V. Raman announced his discovery of the Raman Effect in 1928.",
       "questionTa":"ராமன் விளைவு கண்டுபிடிப்பை நினைவுகூரும் வகையில் இந்தியாவில் தேசிய அறிவியல் தினம் எந்த தேதியில் கொண்டாடப்படுகிறது?","optionATa":"பிப்ரவரி 28","optionBTa":"மே 11","optionCTa":"செப்டம்பர் 14","optionDTa":"செப்டம்பர் 5",
@@ -88,7 +88,7 @@
       "questionHi":"भारतीय संविधान में हिंदी की स्थिति क्या है?","optionAHi":"एकमात्र राष्ट्रभाषा","optionBHi":"अंग्रेज़ी के साथ आधिकारिक भाषाओं में से एक; किसी भी भाषा को \"राष्ट्रभाषा\" घोषित नहीं किया गया है","optionCHi":"केवल एक क्षेत्रीय भाषा","optionDHi":"आधिकारिक उपयोग में प्रतिबंधित",
       "explanationHi":"संविधान देवनागरी लिपि में हिंदी को अंग्रेज़ी के साथ आधिकारिक भाषा के रूप में मान्यता देता है; यह किसी एक भाषा को \"राष्ट्रभाषा\" घोषित नहीं करता।","statusHi":"machine_assisted_unverified"},
 
-    {"id":"q_everyday_science_01","categoryId":"everyday_science","difficulty":"MEDIUM","correctOptionIndex":1,
+    {"id":"q_everyday_science_01","categoryId":"everyday_science","difficulty":"EASY","correctOptionIndex":1,
       "questionEn":"Why does ice float on water?","optionAEn":"Ice is lighter in weight","optionBEn":"Ice is less dense than liquid water","optionCEn":"Water repels ice","optionDEn":"Ice contains air bubbles only",
       "explanationEn":"Ice is about 9% less dense than liquid water because water expands slightly as it freezes, so ice floats.",
       "questionTa":"பனிக்கட்டி நீரில் ஏன் மிதக்கிறது?","optionATa":"பனிக்கட்டி எடையில் இலகுவானது","optionBTa":"பனிக்கட்டி திரவ நீரை விட குறைந்த அடர்த்தி கொண்டது","optionCTa":"நீர் பனிக்கட்டியை விரட்டுகிறது","optionDTa":"பனிக்கட்டியில் காற்று குமிழ்கள் மட்டுமே உள்ளன",

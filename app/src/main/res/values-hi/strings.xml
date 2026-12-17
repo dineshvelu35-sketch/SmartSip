@@ -72,7 +72,7 @@
     <string name="quiz_mode_daily">दैनिक क्विज़</string>
     <string name="quiz_mode_daily_desc">10 प्रश्न, दिन में एक बार</string>
     <string name="quiz_mode_quick">क्विक क्विज़</string>
-    <string name="quiz_mode_quick_desc">5 यादृच्छिक प्रश्न</string>
+    <string name="quiz_mode_quick_desc">आपके चुने स्तर पर 20 प्रश्न</string>
     <string name="quiz_mode_topic">विषय क्विज़</string>
     <string name="quiz_mode_topic_desc">अभ्यास के लिए श्रेणी चुनें</string>
     <string name="quiz_mode_rapid_fire">रैपिड फ़ायर</string>
@@ -247,7 +247,6 @@
     <string name="settings_clear_search_history">खोज इतिहास साफ़ करें</string>
     <string name="settings_reset_progress">सीखने की प्रगति रीसेट करें</string>
     <string name="settings_reset_progress_confirm">यह इस डिवाइस पर आपका XP, स्ट्रीक, क्विज़ इतिहास और उपलब्धियाँ हमेशा के लिए हटा देगा। इसे वापस नहीं किया जा सकता। जारी रखें?</string>
-    <string name="settings_app_version">ऐप संस्करण</string>
     <string name="settings_content_references">सामग्री संदर्भ</string>
     <string name="settings_rate_app">SmartSip को रेट करें</string>
     <string name="settings_help_support">सहायता और समर्थन</string>

@@ -50,7 +50,7 @@
       "questionHi":"प्रकाश संश्लेषण के लिए पौधे वातावरण से कौन सी गैस अवशोषित करते हैं?","optionAHi":"ऑक्सीजन","optionBHi":"नाइट्रोजन","optionCHi":"कार्बन डाइऑक्साइड","optionDHi":"हाइड्रोजन",
       "explanationHi":"प्रकाश संश्लेषण के दौरान पौधे कार्बन डाइऑक्साइड अवशोषित करते हैं और ऑक्सीजन छोड़ते हैं।","statusHi":"machine_assisted_unverified"},
 
-    {"id":"q_physics_01","categoryId":"physics","difficulty":"MEDIUM","correctOptionIndex":1,
+    {"id":"q_physics_01","categoryId":"physics","difficulty":"EASY","correctOptionIndex":1,
       "questionEn":"Who proposed the theory of general relativity?","optionAEn":"Isaac Newton","optionBEn":"Albert Einstein","optionCEn":"Niels Bohr","optionDEn":"Galileo Galilei",
       "explanationEn":"Albert Einstein published his theory of general relativity in 1915.",
       "questionTa":"பொது சார்பியல் கோட்பாட்டை முன்வைத்தவர் யார்?","optionATa":"ஐசக் நியூட்டன்","optionBTa":"ஆல்பர்ட் ஐன்ஸ்டீன்","optionCTa":"நீல்ஸ் போர்","optionDTa":"கலிலியோ கலிலி",

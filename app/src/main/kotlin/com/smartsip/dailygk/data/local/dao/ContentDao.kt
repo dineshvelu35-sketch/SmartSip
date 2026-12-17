@@ -33,11 +33,12 @@ interface CategoryDao {
 
 @Dao
 interface FactDao {
+    @Query("DELETE FROM facts WHERE id IN (:ids)")
+    suspend fun deleteByIds(ids: List<String>)
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(facts: List<FactEntity>)
 
-    @Query("SELECT * FROM facts WHERE isDailyFact = 1 AND dayOfYear = :dayOfYear LIMIT 1")
-    suspend fun getDailyFactForDay(dayOfYear: Int): FactEntity?
 
     @Query("SELECT * FROM facts WHERE isDailyFact = 1 ORDER BY COALESCE(dayOfYear, 9999) ASC, id ASC")
     suspend fun getAllDailyFactsOnce(): List<FactEntity>
@@ -67,6 +68,15 @@ interface FactDao {
     )
     suspend fun getRandomFactAvailableIn(lang: String): FactEntity?
 
+    @Query(
+        """SELECT id FROM facts
+           WHERE (:lang = 'en')
+              OR (:lang = 'ta' AND textTa IS NOT NULL)
+              OR (:lang = 'te' AND textTe IS NOT NULL)
+              OR (:lang = 'hi' AND textHi IS NOT NULL)"""
+    )
+    suspend fun getIdsAvailableIn(lang: String): List<String>
+
     @Query("SELECT COUNT(*) FROM facts")
     suspend fun count(): Int
 
@@ -82,6 +92,9 @@ interface FactDao {
 
 @Dao
 interface QuestionDao {
+    @Query("DELETE FROM questions WHERE id IN (:ids)")
+    suspend fun deleteByIds(ids: List<String>)
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(questions: List<QuestionEntity>)
 

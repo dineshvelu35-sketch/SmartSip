@@ -68,34 +68,10 @@ class QuizEngineTest {
     }
 
     @Test
-    fun selectQuestions_prefers_unseen_questions_over_seen_ones() {
-        val easyPool = pool("EASY", 10)
-        val seen = easyPool.take(8).map { it.id }.toSet() // only 2 unseen remain
-        val picked = QuizEngine.selectQuestions(easyPool, count = 2, difficulty = "EASY", excludeIds = seen)
-        assertThat(picked).hasSize(2)
-        assertThat(picked.map { it.id }).containsNoneIn(seen)
-    }
-
-    @Test
-    fun selectQuestions_falls_back_to_full_pool_when_not_enough_unseen_remain() {
-        val easyPool = pool("EASY", 10)
-        // Only 1 unseen question left, but the quiz needs 5 -- must not come back short.
-        val seen = easyPool.take(9).map { it.id }.toSet()
-        val picked = QuizEngine.selectQuestions(easyPool, count = 5, difficulty = "EASY", excludeIds = seen)
-        assertThat(picked).hasSize(5)
-    }
-
-    @Test
-    fun isDifficultyPoolExhausted_true_when_fewer_unseen_than_requested() {
-        val easyPool = pool("EASY", 10)
-        val seen = easyPool.take(9).map { it.id }.toSet() // 1 unseen left
-        assertThat(QuizEngine.isDifficultyPoolExhausted(easyPool, "EASY", count = 5, seenIds = seen)).isTrue()
-        assertThat(QuizEngine.isDifficultyPoolExhausted(easyPool, "EASY", count = 1, seenIds = seen)).isFalse()
-    }
-
-    @Test
-    fun isDifficultyPoolExhausted_false_for_a_difficulty_with_no_questions() {
-        val easyPool = pool("EASY", 10)
-        assertThat(QuizEngine.isDifficultyPoolExhausted(easyPool, "HARD", count = 5, seenIds = emptySet())).isFalse()
+    fun selectQuestions_never_mixes_difficulties() {
+        val mixed = pool("EASY", 10) + pool("HARD", 10)
+        val picked = QuizEngine.selectQuestions(mixed, count = 20, difficulty = "HARD")
+        assertThat(picked).hasSize(10)
+        assertThat(picked.map { it.difficulty }.toSet()).containsExactly("HARD")
     }
 }

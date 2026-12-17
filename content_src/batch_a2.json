@@ -473,7 +473,7 @@
   {
    "id": "q_world_history_a2_01",
    "categoryId": "world_history",
-   "difficulty": "EASY",
+   "difficulty": "MEDIUM",
    "correctOptionIndex": 0,
    "questionEn": "Who became the first emperor of a unified China in 221 BCE?",
    "optionAEn": "Qin Shi Huang",
@@ -638,7 +638,7 @@
   {
    "id": "q_world_history_a2_06",
    "categoryId": "world_history",
-   "difficulty": "EASY",
+   "difficulty": "MEDIUM",
    "correctOptionIndex": 1,
    "questionEn": "In which year did the American colonies adopt the Declaration of Independence?",
    "optionAEn": "1789",
