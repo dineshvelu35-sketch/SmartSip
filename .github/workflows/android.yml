@@ -3,8 +3,15 @@ name: Android CI
 on:
   push:
     branches: [ main ]
+    paths-ignore: [ '**.md', 'docs/**', 'LICENSE', '.gitignore' ]
   pull_request:
+    paths-ignore: [ '**.md', 'docs/**', 'LICENSE', '.gitignore' ]
   workflow_dispatch:
+
+# A newer push supersedes any build still running for the same branch.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: write
@@ -12,6 +19,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
 
@@ -24,20 +32,15 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Gradle
+      - name: Set up Gradle (dependency + build cache)
         uses: gradle/actions/setup-gradle@v4
 
       - name: Make gradlew executable
         run: chmod +x ./gradlew
 
-      - name: Unit tests
-        run: ./gradlew --no-daemon testDebugUnitTest
-
-      - name: Build debug APK
-        run: ./gradlew --no-daemon assembleDebug
-
-      - name: Build release bundle (unsigned AAB, for Play signing)
-        run: ./gradlew --no-daemon bundleRelease
+      # One Gradle invocation: configuration and cached tasks are shared across all three outputs.
+      - name: Unit tests, debug APK and release bundle
+        run: ./gradlew --build-cache testDebugUnitTest assembleDebug bundleRelease
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
@@ -53,17 +56,6 @@ jobs:
           path: app/build/outputs/bundle/release/*.aab
           if-no-files-found: error
 
-      - name: Publish debug APK to the 'debug-latest' release
-        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          cp app/build/outputs/apk/debug/app-debug.apk SmartSip-v1.0-debug.apk
-          gh release delete debug-latest --yes --cleanup-tag || true
-          gh release create debug-latest SmartSip-v1.0-debug.apk \
-            --prerelease --title "SmartSip debug build (latest main)" \
-            --notes "Installable debug APK built by CI from commit ${{ github.sha }}. Unsigned for Play; for testing only."
-
       - name: Upload reports on failure
         if: failure()
         uses: actions/upload-artifact@v4
@@ -74,10 +66,10 @@ jobs:
             app/build/test-results
 
   emulator-tests:
-    needs: build   # the release is (re)created by the build job; screenshots are attached to it afterwards
-    # Real Android 14 emulator: launches the app and drives Settings, navigation, quiz, backup and notifications.
+    needs: build
+    # Full regression on a real Android 14 emulator: Settings, navigation, quiz, backup, notifications.
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - name: Set up JDK 17
@@ -85,7 +77,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Set up Gradle
+      - name: Set up Gradle (dependency + build cache)
         uses: gradle/actions/setup-gradle@v4
       - name: Enable KVM
         run: |
@@ -114,9 +106,29 @@ jobs:
             app/build/reports/androidTests
             app/build/outputs/androidTest-results
 
-      - name: Attach emulator screenshots to the debug-latest release
-        if: always() && github.ref == 'refs/heads/main' && github.event_name == 'push'
+  # Publishes the APK already built above (no rebuild), and only once the full regression passed.
+  release:
+    needs: [ build, emulator-tests ]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: SmartSip-debug-apk
+          path: apk
+      - uses: actions/download-artifact@v4
+        with:
+          name: emulator-test-results
+          path: emulator
+      - name: Publish debug APK and screenshots to the 'debug-latest' release
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          find build-artifacts/screenshots -name '*.png' -print0 | xargs -0 -r gh release upload debug-latest --clobber || true
+          cp apk/app-debug.apk SmartSip-debug.apk
+          gh release delete debug-latest --yes --cleanup-tag || true
+          gh release create debug-latest SmartSip-debug.apk --target "${{ github.sha }}" \
+            --prerelease --title "SmartSip debug build (latest main)" \
+            --notes "Installable debug APK built by CI from commit ${{ github.sha }}. Passed unit and emulator regression tests. Unsigned for Play; for testing only."
+          find emulator -path '*screenshots*' -name '*.png' -print0 | xargs -0 -r gh release upload debug-latest --clobber || true
