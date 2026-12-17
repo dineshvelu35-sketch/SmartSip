@@ -1,7 +1,9 @@
 package com.smartsip.dailygk
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -65,7 +67,12 @@ class SettingsRegressionTest {
         click(R.string.settings_clear_search_history)
         click(R.string.settings_reset_progress)
         compose.clickableText(TestSupport.str(en, R.string.common_cancel)).performClick()
-        click(R.string.settings_about_app)
-        compose.waitForText(TestSupport.str(en, R.string.app_tagline))
+        // Refer a Friend launches Android's own share sheet -- an external, out-of-process
+        // intent this in-process Compose test can't safely drive or assert on, so it is
+        // deliberately not clicked here. Explore More Apps stays hidden until a verified Play
+        // Store link is configured (util/SiblingApps.kt); confirm it does NOT appear.
+        compose.onAllNodesWithText(TestSupport.str(en, R.string.settings_explore_more_apps)).assertCountEquals(0)
+        click(R.string.privacy_policy_title)
+        compose.waitForText(TestSupport.str(en, R.string.privacy_policy_intro))
     }
 }
