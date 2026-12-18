@@ -60,3 +60,5 @@ interface QuizDao {
 }
 
 data class CategoryCount(val categoryId: String, val count: Int)
+
+data class CategoryAccuracy(val categoryId: String, val accuracy: Double)
