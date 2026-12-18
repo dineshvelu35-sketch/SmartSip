@@ -1,0 +1,35 @@
+name: Fetch open datasets
+
+# Manual only. Downloads Open Trivia DB and Wikidata into content_src/datasets/ and pushes
+# the result to the 'datasets-import' branch for review before it is merged into main.
+on:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "Space-separated subset (opentdb, wikidata, or Wikidata query names); empty = all"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fetch-datasets
+  cancel-in-progress: true
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch datasets
+        run: python3 scripts/fetch_datasets.py ${{ github.event.inputs.only }}
+      - name: Push to datasets-import branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          git checkout -B datasets-import
+          git add content_src/datasets
+          git commit -m "Fetched datasets $(date -u +%Y-%m-%d)" || exit 0
+          git push -f origin datasets-import
