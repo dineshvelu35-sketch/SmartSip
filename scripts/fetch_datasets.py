@@ -215,6 +215,39 @@ def fetch_wikidata(only: set[str] | None) -> None:
         raise SystemExit("No labels fetched; not saving an unusable dataset")
 
 
+# ---------------------------------------------------------------- answer fame
+def fetch_answer_fame() -> None:
+    """How many Wikipedia language editions cover each OpenTriviaQA answer: the source has no
+    difficulty labels, and a widely covered answer is a well-known one. 50 titles per call."""
+    path = OUT / "opentriviaqa.json.gz"
+    with gzip.open(path, "rt", encoding="utf-8") as f:
+        answers = sorted({r["answer"].strip() for r in json.load(f)["rows"] if 1 < len(r["answer"].strip()) < 80})
+    fame = {}
+    for i in range(0, len(answers), 50):
+        chunk = [a[:1].upper() + a[1:] for a in answers[i:i + 50]]
+        url = "https://www.wikidata.org/w/api.php?" + urllib.parse.urlencode({
+            "action": "wbgetentities", "sites": "enwiki", "titles": "|".join(chunk), "props": "sitelinks",
+            "format": "json", "maxlag": "5"})
+        res = {}
+        for attempt in range(5):
+            try:
+                res = get_json(url)
+            except RuntimeError:
+                break
+            if "entities" in res:
+                break
+            time.sleep(5 * (attempt + 1))
+        for ent in res.get("entities", {}).values():
+            links = ent.get("sitelinks") or {}
+            title = links.get("enwiki", {}).get("title")
+            if title:
+                fame[title.lower()] = len(links)
+        if i % 5000 == 0:
+            print(f"answer fame {i}/{len(answers)}", flush=True)
+    save("answer_fame", {"source": "Wikidata sitelink counts, CC0", "fetched": time.strftime("%Y-%m-%d"), "fame": fame})
+    print(f"answer fame: {len(fame)} of {len(answers)} answers matched", flush=True)
+
+
 # ---------------------------------------------------------------- Hugging Face
 # Read through the datasets-server rows API (100 rows per call), so no extra packages are
 # needed. MILU is gated: it is fetched only when HF_TOKEN belongs to an account that has
@@ -289,8 +322,10 @@ if __name__ == "__main__":
     hf = [a for a in args if a in HF_DATASETS] + (list(HF_DATASETS) if "hf" in args else [])
     for name in dict.fromkeys(hf):
         fetch_hf(name)
-    args = [a for a in args if a not in HF_DATASETS and a != "hf"]
-    if hf and not args:
+    if "fame" in args:
+        fetch_answer_fame()
+    args = [a for a in args if a not in HF_DATASETS and a not in ("hf", "fame")]
+    if (hf or "fame" in sys.argv[1:]) and not args:
         sys.exit(0)
     sys.argv[1:] = args
 
