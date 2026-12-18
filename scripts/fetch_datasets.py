@@ -20,6 +20,7 @@ import gzip
 import json
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -214,7 +215,85 @@ def fetch_wikidata(only: set[str] | None) -> None:
         raise SystemExit("No labels fetched; not saving an unusable dataset")
 
 
+# ---------------------------------------------------------------- Hugging Face
+# Read through the datasets-server rows API (100 rows per call), so no extra packages are
+# needed. MILU is gated: it is fetched only when HF_TOKEN belongs to an account that has
+# accepted its terms on huggingface.co.
+HF_DATASETS = {
+    "mmlu": ("cais/mmlu", {"all"}, {"test", "validation", "dev"}, "MIT"),
+    "arc": ("allenai/ai2_arc", {"ARC-Easy", "ARC-Challenge"}, None, "CC BY-SA 4.0"),
+    "qasc": ("allenai/qasc", None, {"train", "validation"}, "CC BY 4.0"),
+    "milu": ("ai4bharat/MILU", None, None, "CC BY 4.0"),
+}
+MILU_LANGS = ("english", "tamil", "telugu", "hindi")
+
+
+def hf_get(url: str, token: str | None) -> dict:
+    headers = {"User-Agent": UA}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    for attempt in range(5):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=120) as r:
+                return json.loads(r.read().decode("utf-8"))
+        except urllib.error.HTTPError as e:
+            if e.code in (401, 403):
+                raise PermissionError(f"{e.code} for {url[:100]}")
+            print(f"  retry {attempt + 1}: {e}", flush=True)
+        except Exception as e:
+            print(f"  retry {attempt + 1}: {e}", flush=True)
+        time.sleep(8 * (attempt + 1))
+    raise RuntimeError(f"giving up on {url[:120]}")
+
+
+def fetch_hf(name: str) -> None:
+    import os
+    dataset, configs, splits, licence = HF_DATASETS[name]
+    token = os.environ.get("HF_TOKEN") or None
+    q = urllib.parse.quote(dataset, safe="")
+    try:
+        info = hf_get(f"https://datasets-server.huggingface.co/splits?dataset={q}", token)
+    except PermissionError as e:
+        print(f"{name}: no access ({e}); skipped. Gated datasets need HF_TOKEN.", flush=True)
+        return
+    rows = []
+    for sp in info.get("splits", []):
+        cfg, split = sp["config"], sp["split"]
+        if configs and cfg not in configs:
+            continue
+        if splits and split not in splits:
+            continue
+        if name == "milu" and not any(l in cfg.lower() for l in MILU_LANGS):
+            continue
+        offset, got = 0, 0
+        while True:
+            page = hf_get(f"https://datasets-server.huggingface.co/rows?dataset={q}&config={urllib.parse.quote(cfg)}"
+                          f"&split={urllib.parse.quote(split)}&offset={offset}&length=100", token)
+            batch = page.get("rows", [])
+            for r in batch:
+                row = r["row"]
+                row["_config"], row["_split"] = cfg, split
+                rows.append(row)
+            got += len(batch)
+            offset += 100
+            if len(batch) < 100 or offset >= page.get("num_rows_total", 0):
+                break
+            time.sleep(0.3)
+        print(f"{name} {cfg}/{split}: {got}", flush=True)
+    save(name, {"source": f"{dataset} on Hugging Face, {licence}", "fetched": time.strftime("%Y-%m-%d"), "rows": rows})
+    print(f"{name}: {len(rows)} rows", flush=True)
+
+
 if __name__ == "__main__":
+    args = sys.argv[1:]
+    hf = [a for a in args if a in HF_DATASETS] + (list(HF_DATASETS) if "hf" in args else [])
+    for name in dict.fromkeys(hf):
+        fetch_hf(name)
+    args = [a for a in args if a not in HF_DATASETS and a != "hf"]
+    if hf and not args:
+        sys.exit(0)
+    sys.argv[1:] = args
+
     which = set(sys.argv[1:])
     if not which or "opentdb" in which:
         fetch_opentdb()

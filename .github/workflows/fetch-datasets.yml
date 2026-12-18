@@ -24,6 +24,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Fetch datasets
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: python3 scripts/fetch_datasets.py ${{ github.event.inputs.only }}
       - name: Push to datasets-import branch
         run: |
