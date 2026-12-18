@@ -27,6 +27,12 @@ class ContentRepository(private val db: AppDatabase) {
         val ROTATION_START: LocalDate = LocalDate.of(2026, 12, 18)
         const val SURPRISE_VIEWS_PER_FACT = 3
 
+        /** Position [step] of a walk that visits 0 until [size] once each before repeating. */
+        fun walkIndex(step: Int, size: Int): Int {
+            val stride = listOf(7919L, 7907L, 7901L).first { size % it != 0L || size < it }
+            return Math.floorMod(step.toLong() * stride + 17L, size.toLong()).toInt()
+        }
+
         fun rotationIndex(date: LocalDate, size: Int): Int =
             Math.floorMod(date.toEpochDay() - ROTATION_START.toEpochDay(), size.toLong()).toInt()
     }
@@ -57,31 +63,41 @@ class ContentRepository(private val db: AppDatabase) {
     }
 
     /**
-     * Surprise Me: the same fact is shown [SURPRISE_VIEWS_PER_FACT] times, then replaced by one
-     * not shown before. The view count and shown set are saved, so this survives restarts.
-     * Once every fact has been shown the cycle starts again.
+     * Surprise Me: the same fact is shown [SURPRISE_VIEWS_PER_FACT] times, then replaced by the
+     * next one in a fixed pseudo-random walk over every fact available in the language. The walk
+     * visits each fact once before any repeats, and only a counter is saved, so this stays cheap
+     * with a very large fact collection and survives restarts.
      */
     suspend fun nextSurpriseFact(language: Language, prefs: UserPreferencesRepository): FactEntity? {
-        val available = db.factDao().getIdsAvailableIn(language.code)
-        if (available.isEmpty()) return null
+        val total = db.factDao().countAvailableIn(language.code)
+        if (total == 0) return null
         val state = prefs.surpriseState()
         val currentId = state.factId
-        if (currentId != null && state.views < SURPRISE_VIEWS_PER_FACT && currentId in available) {
-            db.factDao().getById(currentId)?.let {
+        if (currentId != null && state.views < SURPRISE_VIEWS_PER_FACT) {
+            db.factDao().getById(currentId)?.takeIf { it.hasTextIn(language) }?.let {
                 prefs.setSurpriseState(state.copy(views = state.views + 1))
                 return it
             }
         }
         val todaysId = getTodaysDailyFact()?.id
-        var seen = state.seen
-        var candidates = available.filter { it !in seen && it != todaysId && it != currentId }
-        if (candidates.isEmpty()) {
-            seen = emptySet()
-            candidates = available.filter { it != currentId }.ifEmpty { available }
+        var cursor = state.cursor
+        repeat(3) { // skip today's Did You Know or the fact just shown, if the walk lands on them
+            val id = db.factDao().idAvailableInAt(language.code, walkIndex(cursor, total))
+            cursor++
+            val fact = id?.let { db.factDao().getById(it) }
+            if (fact != null && (fact.id != todaysId && fact.id != currentId || total <= 2)) {
+                prefs.setSurpriseState(UserPreferencesRepository.SurpriseState(fact.id, 1, cursor))
+                return fact
+            }
         }
-        val next = db.factDao().getById(candidates.random()) ?: return null
-        prefs.setSurpriseState(UserPreferencesRepository.SurpriseState(next.id, 1, seen + next.id))
-        return next
+        return null
+    }
+
+    private fun FactEntity.hasTextIn(l: Language): Boolean = when (l) {
+        Language.ENGLISH -> true
+        Language.TAMIL -> textTa != null
+        Language.TELUGU -> textTe != null
+        Language.HINDI -> textHi != null
     }
 
     suspend fun getFact(id: String): FactEntity? = db.factDao().getById(id)

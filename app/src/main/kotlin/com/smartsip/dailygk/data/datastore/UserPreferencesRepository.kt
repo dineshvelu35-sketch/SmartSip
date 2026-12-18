@@ -48,7 +48,9 @@ class UserPreferencesRepository(private val context: Context) {
         fun allocationKey(slot: String) = stringPreferencesKey("quiz_allocation_$slot")
         val SURPRISE_FACT_ID = stringPreferencesKey("surprise_fact_id")
         val SURPRISE_FACT_VIEWS = intPreferencesKey("surprise_fact_views")
-        val SURPRISE_SEEN = stringSetPreferencesKey("surprise_seen_fact_ids")
+        val SURPRISE_CURSOR = intPreferencesKey("surprise_cursor")
+        /** Pre-1.3 shown-set; replaced by [SURPRISE_CURSOR] so the file stays small with 100k facts. */
+        val LEGACY_SURPRISE_SEEN = stringSetPreferencesKey("surprise_seen_fact_ids")
     }
 
     /**
@@ -98,18 +100,21 @@ class UserPreferencesRepository(private val context: Context) {
         }
     }
 
-    data class SurpriseState(val factId: String?, val views: Int, val seen: Set<String>)
+    /** Surprise Me: the fact on show, how many times it has been shown, and the position in the
+     *  non-repeating walk through all facts (see ContentRepository.nextSurpriseFact). */
+    data class SurpriseState(val factId: String?, val views: Int, val cursor: Int)
 
     suspend fun surpriseState(): SurpriseState {
         val p = context.dataStore.data.first()
-        return SurpriseState(p[Keys.SURPRISE_FACT_ID], p[Keys.SURPRISE_FACT_VIEWS] ?: 0, p[Keys.SURPRISE_SEEN].orEmpty())
+        return SurpriseState(p[Keys.SURPRISE_FACT_ID], p[Keys.SURPRISE_FACT_VIEWS] ?: 0, p[Keys.SURPRISE_CURSOR] ?: 0)
     }
 
     suspend fun setSurpriseState(state: SurpriseState) {
         context.dataStore.edit { prefs ->
             if (state.factId == null) prefs.remove(Keys.SURPRISE_FACT_ID) else prefs[Keys.SURPRISE_FACT_ID] = state.factId
             prefs[Keys.SURPRISE_FACT_VIEWS] = state.views
-            prefs[Keys.SURPRISE_SEEN] = state.seen
+            prefs[Keys.SURPRISE_CURSOR] = state.cursor
+            prefs.remove(Keys.LEGACY_SURPRISE_SEEN)
         }
     }
 

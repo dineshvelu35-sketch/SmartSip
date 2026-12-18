@@ -316,4 +316,5 @@
     <string name="privacy_policy_section_deletion_title">మీ డేటాను తొలగించడం</string>
     <string name="privacy_policy_section_deletion_body">సెట్టింగ్‌లు &gt; అభ్యాస పురోగతిని రీసెట్ చేయి, ఈ పరికరంలో మీ XP, స్ట్రీక్‌లు, క్విజ్ చరిత్ర మరియు సాధనలను శాశ్వతంగా తొలగిస్తుంది. యాప్‌ను అన్‌ఇన్‌స్టాల్ చేయడం మిగతావన్నీ తొలగిస్తుంది.</string>
     <string name="privacy_policy_offline_note">ఈ విధానం యాప్‌లోనే నిల్వ చేయబడింది, కాబట్టి ఇంటర్నెట్ కనెక్షన్ లేకపోయినా మీరు దీన్ని ఎప్పుడైనా చదవవచ్చు.</string>
+    <string name="content_sources_note">మూలాలు: చాలా క్విజ్ ప్రశ్నలు Open Trivia DB (opentdb.com) నుంచి CC BY-SA 4.0 లైసెన్స్‌తో తీసుకున్నవి; అవి ఆంగ్లంలో మాత్రమే చూపబడతాయి. చాలా విశేషాలు Wikidata (wikidata.org, CC0) డేటా నుంచి రూపొందించినవి.</string>
 </resources>

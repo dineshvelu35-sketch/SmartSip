@@ -316,4 +316,5 @@
     <string name="privacy_policy_section_deletion_title">உங்கள் தரவை நீக்குதல்</string>
     <string name="privacy_policy_section_deletion_body">அமைப்புகள் &gt; கற்றல் முன்னேற்றத்தை மீட்டமை, இந்தச் சாதனத்தில் உள்ள உங்கள் XP, தொடர் நாட்கள், வினாடி வினா வரலாறு மற்றும் சாதனைகளை நிரந்தரமாக அழிக்கும். பயன்பாட்டை நிறுவல் நீக்கம் செய்வது மற்ற அனைத்தையும் நீக்கும்.</string>
     <string name="privacy_policy_offline_note">இந்தக் கொள்கை பயன்பாட்டிலேயே சேமிக்கப்பட்டுள்ளது, எனவே இணைய இணைப்பு இல்லாமலும் கூட நீங்கள் அதை எப்போது வேண்டுமானாலும் படிக்கலாம்.</string>
+    <string name="content_sources_note">ஆதாரங்கள்: பல வினாடி வினாக் கேள்விகள் Open Trivia DB (opentdb.com) தளத்திலிருந்து CC BY-SA 4.0 உரிமத்தில் பெறப்பட்டவை; அவை ஆங்கிலத்தில் மட்டும் காட்டப்படும். பல தகவல்கள் Wikidata (wikidata.org, CC0) தரவிலிருந்து உருவாக்கப்பட்டவை.</string>
 </resources>

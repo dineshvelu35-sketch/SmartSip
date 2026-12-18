@@ -358,3 +358,9 @@ NEW_EN = {
  "privacy_policy_section_deletion_body": "Settings > Reset learning progress permanently erases your XP, streaks, quiz history and achievements on this device. Uninstalling the app removes everything else.",
  "privacy_policy_offline_note": "This policy is stored in the app itself, so you can read it anytime, even with no internet connection.",
 }
+NEW_EN["content_sources_note"] = "Sources: many quiz questions come from Open Trivia DB (opentdb.com), licensed CC BY-SA 4.0, and are shown in English. Many facts are built from Wikidata (wikidata.org), which is CC0."
+T["content_sources_note"] = (
+    "ஆதாரங்கள்: பல வினாடி வினாக் கேள்விகள் Open Trivia DB (opentdb.com) தளத்திலிருந்து CC BY-SA 4.0 உரிமத்தில் பெறப்பட்டவை; அவை ஆங்கிலத்தில் மட்டும் காட்டப்படும். பல தகவல்கள் Wikidata (wikidata.org, CC0) தரவிலிருந்து உருவாக்கப்பட்டவை.",
+    "మూలాలు: చాలా క్విజ్ ప్రశ్నలు Open Trivia DB (opentdb.com) నుంచి CC BY-SA 4.0 లైసెన్స్‌తో తీసుకున్నవి; అవి ఆంగ్లంలో మాత్రమే చూపబడతాయి. చాలా విశేషాలు Wikidata (wikidata.org, CC0) డేటా నుంచి రూపొందించినవి.",
+    "स्रोत: कई क्विज़ प्रश्न Open Trivia DB (opentdb.com) से CC BY-SA 4.0 लाइसेंस के तहत लिए गए हैं और केवल अंग्रेज़ी में दिखते हैं। कई तथ्य Wikidata (wikidata.org, CC0) के डेटा से बनाए गए हैं।",
+)

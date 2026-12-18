@@ -29,6 +29,17 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "content_src"
 ASSETS = ROOT / "app" / "src" / "main" / "assets" / "content"
+# Generated from content_src/datasets/*.json.gz on every build; not committed (see .gitignore).
+DATASET_ASSETS = ROOT / "app" / "src" / "main" / "assets" / "content_datasets"
+DAILY_DATASET_FACTS = 3650
+DATASET_CHUNK = 5000
+
+# Loaded by path: `python3 -I` leaves the script's own folder off sys.path.
+import importlib.util as _ilu
+_spec = _ilu.spec_from_file_location("dataset_content", Path(__file__).resolve().parent / "dataset_content.py")
+dataset_content = _ilu.module_from_spec(_spec)
+_spec.loader.exec_module(dataset_content)
+ENGLISH_ONLY_SOURCES = (dataset_content.OTDB_SOURCE, dataset_content.WD_SOURCE)
 
 VALID_DIFFICULTIES = {"EASY", "MEDIUM", "HARD"}
 VALID_QUESTION_TYPES = {"STANDARD_MCQ", "TRUE_FALSE", "PICTURE_MCQ", "RAPID_FIRE"}
@@ -114,6 +125,14 @@ def main() -> int:
             all_questions.append(q)
 
 
+    # ---- 2a. Open dataset questions (English only, see scripts/dataset_content.py) ----
+    otdb = dataset_content.opentdb_questions(SRC / "datasets")
+    for q in otdb:
+        if q["id"] in seen_ids:
+            fail(f"Duplicate id '{q['id']}' (Open Trivia DB)")
+        seen_ids.add(q["id"])
+    all_questions.extend(otdb)
+
     # ---- 2b. Quality gates: duplicates, option sanity, translation completeness ----
     import re as _re
     norm = lambda t: _re.sub(r"[^a-z0-9]+", " ", t.lower()).strip()
@@ -130,6 +149,8 @@ def main() -> int:
             if len(set(opts)) != 4:
                 fail(f"Question '{q['id']}' has duplicate answer options")
         for lang in ("Ta", "Te", "Hi"):
+            if q.get("sourceReference") in ENGLISH_ONLY_SOURCES:
+                break  # shown only when the app language is English
             if not q.get(f"question{lang}", "").strip():
                 fail(f"Question '{q['id']}' missing question{lang}")
             if not q.get(f"explanation{lang}", "").strip() and q.get("explanationEn"):
@@ -194,13 +215,26 @@ def main() -> int:
         fact_words.append(w)
         kept_f.append(f)
     all_questions, all_facts = kept_q, kept_f
+
+    # Wikidata facts come from fixed templates, so exact-text duplicates are the only kind
+    # possible (pairwise similarity over ~100k items would also be far too slow).
+    wd_facts, wd_stats = dataset_content.wikidata_facts(SRC / "datasets", DAILY_DATASET_FACTS)
+    seen_text = {norm(f["textEn"]) for f in all_facts}
+    dataset_facts = []
+    for f in wd_facts:
+        key = norm(f["textEn"])
+        if key in seen_text or f["id"] in seen_ids:
+            continue
+        seen_text.add(key)
+        seen_ids.add(f["id"])
+        dataset_facts.append(f)
     if dropped:
         print(f"NOTE: dropped {len(dropped)} duplicate items (exact or same fact)")
 
     # Did You Know rotation order: batch order, so facts added later are appended and never
     # reshuffle the days already in the current cycle (see ContentRepository.getDailyFactForDate).
     position = 0
-    for f in all_facts:
+    for f in all_facts + dataset_facts:
         if f.get("isDailyFact"):
             position += 1
             f["dayOfYear"] = position
@@ -257,7 +291,8 @@ def main() -> int:
     # Mock tests draw only from STANDARD_MCQ and TRUE_FALSE questions (the
     # "traditional quiz" formats); RAPID_FIRE and PICTURE_MCQ stay exclusive
     # to their own dedicated quiz modes per spec section 7.
-    mock_pool = [q for q in all_questions if q.get("type", "STANDARD_MCQ") in ("STANDARD_MCQ", "TRUE_FALSE")]
+    mock_pool = [q for q in all_questions if q.get("type", "STANDARD_MCQ") in ("STANDARD_MCQ", "TRUE_FALSE")
+                 and q.get("sourceReference") not in ENGLISH_ONLY_SOURCES]
     rng = random.Random(42)  # deterministic across rebuilds
     NUM_MOCK_TESTS = 20
     TEST_LENGTH = 10
@@ -290,6 +325,23 @@ def main() -> int:
     write_array("historical_events.json", all_events)
     write_array("word_of_day.json", all_words)
     write_array("mock_tests.json", mock_tests)
+    DATASET_ASSETS.mkdir(parents=True, exist_ok=True)
+    for old_chunk in DATASET_ASSETS.glob("*.json"):
+        old_chunk.unlink()
+    for n in range(0, len(dataset_facts), DATASET_CHUNK):
+        chunk = [{k: v for k, v in f.items() if v is not None} for f in dataset_facts[n:n + DATASET_CHUNK]]
+        with (DATASET_ASSETS / f"facts_wd_{n // DATASET_CHUNK + 1:03d}.json").open("w", encoding="utf-8") as fh:
+            json.dump(chunk, fh, ensure_ascii=False, separators=(",", ":"))
+    if dataset_facts:
+        import zlib
+        crc = 0
+        for chunk_file in sorted(DATASET_ASSETS.glob("facts_wd_*.json")):
+            crc = zlib.crc32(chunk_file.read_bytes(), crc)
+        # The app re-imports the pack whenever this checksum changes (DatabaseSeeder).
+        (DATASET_ASSETS / "version.txt").write_text(str(crc & 0x7FFFFFFF))
+    else:
+        (DATASET_ASSETS / "version.txt").unlink(missing_ok=True)
+    print(f"wrote {len(dataset_facts)} Wikidata facts to {DATASET_ASSETS.relative_to(ROOT)}")
     # Items dropped as duplicates may already be on devices from an earlier pack; the seeder
     # deletes these ids so they leave the quiz and fact pools after an update.
     retired = {"questionIds": sorted(i for t, i in dropped if t == "question"),
@@ -321,6 +373,13 @@ def main() -> int:
     for q in all_questions:
         by_diff[q["difficulty"]] = by_diff.get(q["difficulty"], 0) + 1
     print(f"   by difficulty     : {dict(sorted(by_diff.items()))}")
+    full = sum(1 for f in dataset_facts if f.get("textTa") and f.get("textTe") and f.get("textHi"))
+    print(f"Wikidata facts       : {len(dataset_facts)}  (all four languages: {full}; daily: "
+          f"{sum(1 for f in dataset_facts if f['isDailyFact'])})")
+    for t, c in sorted(wd_stats.items()):
+        print(f"   - {t:22s}: {c}")
+    print(f"Open Trivia DB qs    : {sum(1 for q in all_questions if q.get('sourceReference') == dataset_content.OTDB_SOURCE)} (English only)")
+    print(f"TOTAL facts          : {len(all_facts) + len(dataset_facts)}")
     print(f"Historical events    : {len(all_events)}")
     print(f"Word of the Day      : {len(all_words)}")
     print(f"Mock tests generated : {len(mock_tests)} x {length} questions each")

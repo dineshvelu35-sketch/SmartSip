@@ -33,6 +33,21 @@ interface CategoryDao {
 
 @Dao
 interface FactDao {
+    @Query("DELETE FROM facts WHERE sourceReference = :source")
+    suspend fun deleteBySource(source: String)
+
+    @Query("SELECT COUNT(*) FROM facts WHERE (:lang = 'en') OR (:lang = 'ta' AND textTa IS NOT NULL) OR (:lang = 'te' AND textTe IS NOT NULL) OR (:lang = 'hi' AND textHi IS NOT NULL)")
+    suspend fun countAvailableIn(lang: String): Int
+
+    @Query(
+        """SELECT id FROM facts
+           WHERE (:lang = 'en')
+              OR (:lang = 'ta' AND textTa IS NOT NULL)
+              OR (:lang = 'te' AND textTe IS NOT NULL)
+              OR (:lang = 'hi' AND textHi IS NOT NULL)
+           ORDER BY id LIMIT 1 OFFSET :offset"""
+    )
+    suspend fun idAvailableInAt(lang: String, offset: Int): String?
     @Query("DELETE FROM facts WHERE id IN (:ids)")
     suspend fun deleteByIds(ids: List<String>)
 
@@ -52,7 +67,9 @@ interface FactDao {
     @Query("SELECT * FROM facts WHERE isDailyFact = 1 ORDER BY dayOfYear ASC")
     fun observeAllDailyFacts(): Flow<List<FactEntity>>
 
-    @Query("SELECT * FROM facts WHERE categoryId = :categoryId ORDER BY id ASC")
+    /** Hand-written facts first, then the most recent Wikidata ones, capped so a category with
+     *  thousands of facts still opens instantly (Search reaches the rest). */
+    @Query("SELECT * FROM facts WHERE categoryId = :categoryId ORDER BY (sourceReference IS NOT NULL AND sourceReference LIKE 'Wikidata%') ASC, id ASC LIMIT 300")
     fun observeByCategory(categoryId: String): Flow<List<FactEntity>>
 
     @Query("SELECT * FROM facts ORDER BY RANDOM() LIMIT 1")
@@ -68,14 +85,6 @@ interface FactDao {
     )
     suspend fun getRandomFactAvailableIn(lang: String): FactEntity?
 
-    @Query(
-        """SELECT id FROM facts
-           WHERE (:lang = 'en')
-              OR (:lang = 'ta' AND textTa IS NOT NULL)
-              OR (:lang = 'te' AND textTe IS NOT NULL)
-              OR (:lang = 'hi' AND textHi IS NOT NULL)"""
-    )
-    suspend fun getIdsAvailableIn(lang: String): List<String>
 
     @Query("SELECT COUNT(*) FROM facts")
     suspend fun count(): Int

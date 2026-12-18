@@ -57,7 +57,7 @@ fun PrivacyPolicyScreen(onBack: () -> Unit) {
                     Text(stringResource(bodyRes), style = MaterialTheme.typography.bodyMedium)
                 }
             }
-            for (note in listOf(R.string.privacy_policy_offline_note, R.string.exam_disclaimer, R.string.translation_review_notice)) {
+            for (note in listOf(R.string.privacy_policy_offline_note, R.string.content_sources_note, R.string.exam_disclaimer, R.string.translation_review_notice)) {
                 Text(
                     stringResource(note),
                     style = MaterialTheme.typography.labelSmall,

@@ -27,4 +27,12 @@ class DailyRotationTest {
     fun dates_before_the_start_still_resolve() {
         assertThat(ContentRepository.rotationIndex(start.minusDays(1), 10)).isEqualTo(9)
     }
+
+    @Test
+    fun surprise_walk_visits_every_fact_once_before_repeating() {
+        for (size in listOf(1, 2, 419, 7919, 100_003)) {
+            val seen = (0 until size).map { ContentRepository.walkIndex(it, size) }.toSet()
+            assertThat(seen).hasSize(size)
+        }
+    }
 }

@@ -316,4 +316,5 @@
     <string name="privacy_policy_section_deletion_title">अपना डेटा हटाना</string>
     <string name="privacy_policy_section_deletion_body">सेटिंग्स &gt; सीखने की प्रगति रीसेट करें, इस डिवाइस पर आपके XP, स्ट्रीक, क्विज़ इतिहास और उपलब्धियों को स्थायी रूप से मिटा देता है। ऐप को अनइंस्टॉल करने से बाकी सब कुछ हट जाता है।</string>
     <string name="privacy_policy_offline_note">यह नीति ऐप में ही संग्रहित है, इसलिए आप इसे बिना इंटरनेट कनेक्शन के भी कभी भी पढ़ सकते हैं।</string>
+    <string name="content_sources_note">स्रोत: कई क्विज़ प्रश्न Open Trivia DB (opentdb.com) से CC BY-SA 4.0 लाइसेंस के तहत लिए गए हैं और केवल अंग्रेज़ी में दिखते हैं। कई तथ्य Wikidata (wikidata.org, CC0) के डेटा से बनाए गए हैं।</string>
 </resources>

@@ -3,9 +3,9 @@ name: Android CI
 on:
   push:
     branches: [ main ]
-    paths-ignore: [ '**.md', 'docs/**', 'LICENSE', '.gitignore' ]
+    paths-ignore: [ '**.md', 'docs/**', 'LICENSE', '.gitignore', 'scripts/fetch_datasets.py', '.github/workflows/fetch-datasets.yml' ]
   pull_request:
-    paths-ignore: [ '**.md', 'docs/**', 'LICENSE', '.gitignore' ]
+    paths-ignore: [ '**.md', 'docs/**', 'LICENSE', '.gitignore', 'scripts/fetch_datasets.py', '.github/workflows/fetch-datasets.yml' ]
   workflow_dispatch:
 
 # A newer push supersedes any build still running for the same branch.
@@ -84,6 +84,8 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      - name: Build content (generates the dataset fact pack)
+        run: python3 scripts/build_content.py
       - name: Make scripts executable
         run: chmod +x ./gradlew scripts/run_emulator_tests.sh
       - name: Instrumentation tests on emulator
