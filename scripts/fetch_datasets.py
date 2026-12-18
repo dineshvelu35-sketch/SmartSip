@@ -32,7 +32,7 @@ LANGS = ("en", "ta", "te", "hi")
 def get_json(url: str, data: bytes | None = None, retries: int = 4) -> dict:
     for attempt in range(retries):
         try:
-            req = urllib.request.Request(url, data=data, headers={"User-Agent": UA, "Accept": "application/json"})
+            req = urllib.request.Request(url, data=data, headers={"User-Agent": UA, "Accept": "application/sparql-results+json, application/json"})
             with urllib.request.urlopen(req, timeout=120) as r:
                 return json.loads(r.read().decode("utf-8"))
         except Exception as e:  # network hiccup or WDQS throttling: back off and retry
@@ -60,10 +60,13 @@ def fetch_opentdb() -> None:
     questions = []
     for cat, name in OPENTDB_CATEGORIES.items():
         token = get_json("https://opentdb.com/api_token.php?command=request")["token"]
+        total = get_json(f"https://opentdb.com/api_count.php?category={cat}")["category_question_count"]["total_question_count"]
         got = 0
-        while True:
+        while got < total:
             time.sleep(5.5)  # the API allows one request per 5 seconds per IP
-            res = get_json(f"https://opentdb.com/api.php?amount=50&category={cat}&encode=base64&token={token}")
+            # Asking for more than remain returns nothing (code 1), so ask for exactly the rest.
+            amount = min(50, total - got)
+            res = get_json(f"https://opentdb.com/api.php?amount={amount}&category={cat}&encode=base64&token={token}")
             code = res.get("response_code")
             if code == 5:
                 time.sleep(6)
@@ -77,9 +80,7 @@ def fetch_opentdb() -> None:
                     "incorrect": [b64(x) for x in q["incorrect_answers"]],
                 })
                 got += 1
-            if len(res["results"]) < 50:
-                break
-        print(f"OpenTDB {name}: {got}", flush=True)
+        print(f"OpenTDB {name}: {got} of {total}", flush=True)
     save("opentdb", {"source": "Open Trivia DB, https://opentdb.com, CC BY-SA 4.0",
                      "fetched": time.strftime("%Y-%m-%d"), "questions": questions})
     print(f"OpenTDB total: {len(questions)}", flush=True)
@@ -99,34 +100,45 @@ QUERIES = {
     "country_continent": f"SELECT ?item ?sl ?continent WHERE {{ {SOVEREIGN} ?item wdt:P30 ?continent. }}",
     "country_calling_code": f"SELECT ?item ?sl ?code WHERE {{ {SOVEREIGN} ?item wdt:P474 ?code. }}",
     "country_highest_point": f"SELECT ?item ?sl ?peak WHERE {{ {SOVEREIGN} ?item wdt:P610 ?peak. }}",
-    "indian_state_capital": "SELECT ?item ?sl ?capital WHERE { VALUES ?t { wd:Q131541 wd:Q467745 } ?item wdt:P31 ?t; wdt:P36 ?capital; wikibase:sitelinks ?sl. }",
-    "india_district_state": "SELECT ?item ?sl ?state WHERE { ?item wdt:P31 wd:Q1149652; wdt:P131 ?state; wikibase:sitelinks ?sl. VALUES ?t { wd:Q131541 wd:Q467745 } ?state wdt:P31 ?t. FILTER NOT EXISTS { ?item wdt:P576 [] } }",
-    "india_national_park": "SELECT ?item ?sl ?state WHERE { ?item wdt:P31 wd:Q46169; wdt:P17 wd:Q668; wdt:P131 ?state; wikibase:sitelinks ?sl. VALUES ?t { wd:Q131541 wd:Q467745 } ?state wdt:P31 ?t. }",
-    "city_country": "SELECT ?item ?sl ?country WHERE { ?item wdt:P31 wd:Q515; wdt:P17 ?country; wikibase:sitelinks ?sl. FILTER(?sl >= 40) }",
-    "river_length": "SELECT ?item ?sl ?metres WHERE { ?item wdt:P31 wd:Q4022; wikibase:sitelinks ?sl; p:P2043/psn:P2043/wikibase:quantityAmount ?metres. FILTER(?sl >= 15) }",
-    "river_mouth": "SELECT ?item ?sl ?mouth WHERE { ?item wdt:P31 wd:Q4022; wdt:P403 ?mouth; wikibase:sitelinks ?sl. FILTER(?sl >= 15) }",
-    "mountain_elevation": "SELECT ?item ?sl ?metres ?country WHERE { VALUES ?t { wd:Q8502 wd:Q8072 } ?item wdt:P31 ?t; wikibase:sitelinks ?sl; p:P2044/psn:P2044/wikibase:quantityAmount ?metres. OPTIONAL { ?item wdt:P17 ?country } FILTER(?sl >= 10) }",
-    "lake_country": "SELECT ?item ?sl ?country WHERE { ?item wdt:P31 wd:Q23397; wdt:P17 ?country; wikibase:sitelinks ?sl. FILTER(?sl >= 15) }",
-    "island_area": "SELECT ?item ?sl ?km2 ?country WHERE { ?item wdt:P31 wd:Q23442; wikibase:sitelinks ?sl; p:P2046/psn:P2046/wikibase:quantityAmount ?m2. BIND(?m2 / 1000000 AS ?km2) OPTIONAL { ?item wdt:P17 ?country } FILTER(?sl >= 25) }",
+    "indian_state_capital": "SELECT ?item ?sl ?capital WHERE { VALUES ?t { wd:Q131541 wd:Q467745 } ?item wdt:P31/wdt:P279* ?t; wdt:P36 ?capital; wikibase:sitelinks ?sl. FILTER NOT EXISTS { ?item wdt:P576 [] } }",
+    "india_district_state": "SELECT ?item ?sl ?state WHERE { ?item wdt:P31/wdt:P279* wd:Q1149652; wdt:P131+ ?state; wikibase:sitelinks ?sl. VALUES ?t { wd:Q131541 wd:Q467745 } ?state wdt:P31 ?t. FILTER NOT EXISTS { ?item wdt:P576 [] } }",
+    "india_national_park": "SELECT ?item ?sl ?state WHERE { ?item wdt:P31 wd:Q46169; wdt:P17 wd:Q668; wdt:P131+ ?state; wikibase:sitelinks ?sl. VALUES ?t { wd:Q131541 wd:Q467745 } ?state wdt:P31 ?t. }",
+    "city_country": "SELECT ?item ?sl ?country WHERE { ?item wdt:P31 wd:Q515; wdt:P17 ?country; wikibase:sitelinks ?sl. FILTER(?sl >= 25) }",
+    "river_length": "SELECT ?item ?sl ?metres WHERE { ?item wdt:P31 wd:Q4022; wikibase:sitelinks ?sl; p:P2043/psn:P2043/wikibase:quantityAmount ?metres. FILTER(?sl >= 10) }",
+    "river_mouth": "SELECT ?item ?sl ?mouth WHERE { ?item wdt:P31 wd:Q4022; wdt:P403 ?mouth; wikibase:sitelinks ?sl. FILTER(?sl >= 10) }",
+    "mountain_elevation": "SELECT ?item ?sl ?metres ?country WHERE { VALUES ?t { wd:Q8502 wd:Q8072 } ?item wdt:P31 ?t; wikibase:sitelinks ?sl; p:P2044/psn:P2044/wikibase:quantityAmount ?metres. OPTIONAL { ?item wdt:P17 ?country } FILTER(?sl >= 6) }",
+    "lake_country": "SELECT ?item ?sl ?country WHERE { ?item wdt:P31 wd:Q23397; wdt:P17 ?country; wikibase:sitelinks ?sl. FILTER(?sl >= 10) }",
+    "island_area": "SELECT ?item ?sl ?km2 ?country WHERE { ?item wdt:P31 wd:Q23442; wikibase:sitelinks ?sl; p:P2046/psn:P2046/wikibase:quantityAmount ?m2. BIND(?m2 / 1000000 AS ?km2) OPTIONAL { ?item wdt:P17 ?country } FILTER(?sl >= 15) }",
     "element_symbol": "SELECT ?item ?sl ?number ?symbol WHERE { ?item wdt:P31 wd:Q11344; wdt:P1086 ?number; wdt:P246 ?symbol; wikibase:sitelinks ?sl. }",
     "element_discovery": f"SELECT ?item ?sl ?year ?by WHERE {{ ?item wdt:P31 wd:Q11344; wikibase:sitelinks ?sl. {YEAR('year', 'P575')} OPTIONAL {{ ?item wdt:P61 ?by }} }}",
-    "compound_formula": "SELECT ?item ?sl ?formula WHERE { ?item wdt:P31 wd:Q11173; wdt:P274 ?formula; wikibase:sitelinks ?sl. FILTER(?sl >= 25) }",
+    "compound_formula": ("qlever", "SELECT ?item ?sl ?formula WHERE { ?item wdt:P274 ?formula; wikibase:sitelinks ?sl. FILTER(?sl >= 20) }"),
     "nobel_laureate": "SELECT ?item ?sl ?prize ?year WHERE { VALUES ?prize { wd:Q38104 wd:Q44585 wd:Q80061 wd:Q37922 wd:Q35637 wd:Q47170 } ?item wdt:P31 wd:Q5; p:P166 ?st; wikibase:sitelinks ?sl. ?st ps:P166 ?prize; pq:P585 ?t. BIND(YEAR(?t) AS ?year) }",
-    "book_author": f"SELECT ?item ?sl ?author ?year WHERE {{ ?item wdt:P31 wd:Q7725634; wdt:P50 ?author; wikibase:sitelinks ?sl. FILTER(?sl >= 15) OPTIONAL {{ {YEAR('year', 'P577')} }} }}",
-    "painting_artist": "SELECT ?item ?sl ?artist WHERE { ?item wdt:P31 wd:Q3305213; wdt:P170 ?artist; wikibase:sitelinks ?sl. FILTER(?sl >= 10) }",
+    "book_author": f"SELECT ?item ?sl ?author ?year WHERE {{ ?item wdt:P31 wd:Q7725634; wdt:P50 ?author; wikibase:sitelinks ?sl. FILTER(?sl >= 10) OPTIONAL {{ {YEAR('year', 'P577')} }} }}",
+    "painting_artist": "SELECT ?item ?sl ?artist WHERE { ?item wdt:P31 wd:Q3305213; wdt:P170 ?artist; wikibase:sitelinks ?sl. FILTER(?sl >= 8) }",
     "unesco_site": "SELECT ?item ?sl ?country ?year WHERE { ?item p:P1435 ?st; wdt:P17 ?country; wikibase:sitelinks ?sl. ?st ps:P1435 wd:Q9259; pq:P580 ?t. BIND(YEAR(?t) AS ?year) }",
-    # Split by notability so neither half hits the 60-second query limit.
-    "person_birth": f"SELECT ?item ?sl ?place ?year WHERE {{ ?item wdt:P31 wd:Q5; wikibase:sitelinks ?sl; wdt:P19 ?place. FILTER(?sl >= 80) {YEAR('year', 'P569')} }}",
-    "person_birth_2": f"SELECT ?item ?sl ?place ?year WHERE {{ ?item wdt:P31 wd:Q5; wikibase:sitelinks ?sl; wdt:P19 ?place. FILTER(?sl >= 50 && ?sl < 80) {YEAR('year', 'P569')} }}",
+    # Too large for the Wikidata Query Service's 60-second limit; run on QLever (same data).
+    "person_birth": ("qlever", f"SELECT ?item ?sl ?place ?year WHERE {{ ?item wdt:P31 wd:Q5; wikibase:sitelinks ?sl; wdt:P19 ?place. FILTER(?sl >= 40) {YEAR('year', 'P569')} }}"),
+    "india_city_state": ("qlever", "SELECT ?item ?sl ?state WHERE { ?item wdt:P17 wd:Q668; wdt:P31/wdt:P279* wd:Q515; wdt:P131+ ?state; wikibase:sitelinks ?sl. VALUES ?t { wd:Q131541 wd:Q467745 } ?state wdt:P31 ?t. FILTER(?sl >= 8) }"),
     "moon_discovery": f"SELECT ?item ?sl ?planet ?by ?year WHERE {{ ?item wdt:P31 wd:Q2537; wdt:P397 ?planet; wikibase:sitelinks ?sl. OPTIONAL {{ ?item wdt:P61 ?by }} OPTIONAL {{ {YEAR('year', 'P575')} }} }}",
-    "spacecraft_launch": f"SELECT ?item ?sl ?year WHERE {{ ?item wdt:P31 wd:Q40218; wikibase:sitelinks ?sl. FILTER(?sl >= 12) {YEAR('year', 'P619')} }}",
-    "species_status": "SELECT ?item ?sl ?status WHERE { ?item wdt:P105 wd:Q7432; wdt:P141 ?status; wikibase:sitelinks ?sl. FILTER(?sl >= 40) }",
-    "olympic_host": "SELECT ?item ?sl ?city ?year WHERE { VALUES ?t { wd:Q159821 wd:Q82414 } ?item wdt:P31 ?t; wdt:P276 ?city; wikibase:sitelinks ?sl; wdt:P580 ?s. BIND(YEAR(?s) AS ?year) }",
-    "university_founded": f"SELECT ?item ?sl ?country ?year WHERE {{ ?item wdt:P31 wd:Q3918; wdt:P17 ?country; wikibase:sitelinks ?sl. FILTER(?sl >= 25) {YEAR('year', 'P571')} }}",
-    "battle_year": f"SELECT ?item ?sl ?year WHERE {{ ?item wdt:P31 wd:Q178561; wikibase:sitelinks ?sl. FILTER(?sl >= 20) {YEAR('year', 'P585')} }}",
-    "company_founded": f"SELECT ?item ?sl ?country ?year WHERE {{ VALUES ?t {{ wd:Q891723 wd:Q6881511 }} ?item wdt:P31 ?t; wdt:P17 ?country; wikibase:sitelinks ?sl. FILTER(?sl >= 30) {YEAR('year', 'P571')} }}",
-    "building_height": "SELECT ?item ?sl ?metres ?city WHERE { ?item wdt:P31 wd:Q11303; wikibase:sitelinks ?sl; p:P2048/psn:P2048/wikibase:quantityAmount ?metres. OPTIONAL { ?item wdt:P131 ?city } FILTER(?sl >= 15) }",
+    "spacecraft_launch": f"SELECT ?item ?sl ?year WHERE {{ VALUES ?t {{ wd:Q40218 wd:Q26529 wd:Q2133344 wd:Q752783 }} ?item wdt:P31 ?t; wikibase:sitelinks ?sl. FILTER(?sl >= 12) {YEAR('year', 'P619')} }}",
+    "species_status": "SELECT ?item ?sl ?status WHERE { ?item wdt:P105 wd:Q7432; wdt:P141 ?status; wikibase:sitelinks ?sl. FILTER(?sl >= 25) }",
+    "olympic_host": "SELECT ?item ?sl ?city WHERE { VALUES ?t { wd:Q159821 wd:Q82414 } ?item wdt:P31 ?t; wdt:P276 ?city; wikibase:sitelinks ?sl. }",
+    "university_founded": f"SELECT ?item ?sl ?country ?year WHERE {{ ?item wdt:P31 wd:Q3918; wdt:P17 ?country; wikibase:sitelinks ?sl. FILTER(?sl >= 15) {YEAR('year', 'P571')} }}",
+    "battle_year": f"SELECT ?item ?sl ?year WHERE {{ ?item wdt:P31 wd:Q178561; wikibase:sitelinks ?sl. FILTER(?sl >= 12) {YEAR('year', 'P585')} }}",
+    "company_founded": f"SELECT ?item ?sl ?country ?year WHERE {{ VALUES ?t {{ wd:Q891723 wd:Q6881511 }} ?item wdt:P31 ?t; wdt:P17 ?country; wikibase:sitelinks ?sl. FILTER(?sl >= 20) {YEAR('year', 'P571')} }}",
+    "building_height": "SELECT ?item ?sl ?metres ?city WHERE { ?item wdt:P31 wd:Q11303; wikibase:sitelinks ?sl; p:P2048/psn:P2048/wikibase:quantityAmount ?metres. OPTIONAL { ?item wdt:P131 ?city } FILTER(?sl >= 10) }",
 }
+
+
+QLEVER_PREFIXES = """PREFIX wd: <http://www.wikidata.org/entity/>
+PREFIX wdt: <http://www.wikidata.org/prop/direct/>
+PREFIX wikibase: <http://wikiba.se/ontology#>
+PREFIX p: <http://www.wikidata.org/prop/>
+PREFIX ps: <http://www.wikidata.org/prop/statement/>
+PREFIX pq: <http://www.wikidata.org/prop/qualifier/>
+PREFIX psv: <http://www.wikidata.org/prop/statement/value/>
+PREFIX psn: <http://www.wikidata.org/prop/statement/value-normalized/>
+"""
 
 
 def qid(v: str) -> str | None:
@@ -139,8 +151,14 @@ def fetch_wikidata(only: set[str] | None) -> None:
     for name, query in QUERIES.items():
         if only and name not in only:
             continue
-        url = "https://query.wikidata.org/sparql?" + urllib.parse.urlencode({"query": query, "format": "json"})
+        endpoint = "wdqs"
+        if isinstance(query, tuple):
+            endpoint, query = query
         try:
+            if endpoint == "qlever":
+                url = "https://qlever.cs.uni-freiburg.de/api/wikidata?" + urllib.parse.urlencode({"query": QLEVER_PREFIXES + query})
+            else:
+                url = "https://query.wikidata.org/sparql?" + urllib.parse.urlencode({"query": query, "format": "json"})
             res = get_json(url)
         except RuntimeError as e:
             print(f"Wikidata {name}: FAILED ({e})", flush=True)
@@ -163,24 +181,37 @@ def fetch_wikidata(only: set[str] | None) -> None:
         time.sleep(2)
 
     labels: dict[str, dict[str, str]] = {}
+    failed_label_batches = 0
     ids = sorted(all_ids)
     for i in range(0, len(ids), 50):
         chunk = ids[i:i + 50]
         url = "https://www.wikidata.org/w/api.php?" + urllib.parse.urlencode({
             "action": "wbgetentities", "ids": "|".join(chunk), "props": "labels",
             "languages": "|".join(LANGS), "format": "json", "maxlag": "5"})
-        try:
-            res = get_json(url)
-        except RuntimeError as e:
-            print(f"labels {i}: FAILED ({e})", flush=True)
-            continue
+        res = {}
+        for attempt in range(6):
+            try:
+                res = get_json(url)
+            except RuntimeError as e:
+                print(f"labels {i}: FAILED ({e})", flush=True)
+                break
+            if "entities" in res:
+                break
+            # maxlag or another API error comes back as HTTP 200 with an "error" object.
+            print(f"labels {i}: {res.get('error', {}).get('code', 'no entities')}, waiting", flush=True)
+            time.sleep(5 * (attempt + 1))
+        if "entities" not in res:
+            failed_label_batches += 1
         for eid, ent in res.get("entities", {}).items():
             labels[eid] = {l: v["value"] for l, v in ent.get("labels", {}).items() if l in LANGS}
         if i % 5000 == 0:
             print(f"labels {i}/{len(ids)}", flush=True)
     save("wikidata", {"source": "Wikidata, https://www.wikidata.org, CC0", "fetched": time.strftime("%Y-%m-%d"),
                       "tables": tables, "labels": labels})
-    print(f"Wikidata: {sum(len(t) for t in tables.values())} rows, {len(labels)} labelled entities", flush=True)
+    print(f"Wikidata: {sum(len(t) for t in tables.values())} rows, {len(labels)} labelled entities, "
+          f"{failed_label_batches} label batches failed", flush=True)
+    if not labels:
+        raise SystemExit("No labels fetched; not saving an unusable dataset")
 
 
 if __name__ == "__main__":
