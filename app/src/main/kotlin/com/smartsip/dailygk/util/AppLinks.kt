@@ -7,9 +7,10 @@ package com.smartsip.dailygk.util
  * every caller of [getAppUrl] switches over automatically -- no other file needs to change.
  */
 object AppLinks {
-    /** Real, already-published CI release: every push to `main` re-publishes the latest signed
-     *  debug APK under this exact tag (see .github/workflows/android.yml and README.md). */
-    const val GITHUB_RELEASE_URL = "https://github.com/dineshvelu35-sketch/smartsip/releases/tag/debug-latest"
+    /** Direct download of the latest APK (not the release page): opening it starts the
+     *  download. CI republishes this exact file name on every passing build of `main`
+     *  (.github/workflows/android.yml, release job). */
+    const val APK_DOWNLOAD_URL = "https://github.com/dineshvelu35-sketch/SmartSip/releases/download/debug-latest/SmartSip-debug.apk"
 
     /** Set this to the real listing the day SmartSip is published, e.g.
      *  "https://play.google.com/store/apps/details?id=com.smartsip.dailygk". Left null (and
@@ -17,5 +18,5 @@ object AppLinks {
     val PLAY_STORE_URL: String? = null
 
     /** The link "Refer a Friend" and "Share result" should hand out right now. */
-    val getAppUrl: String get() = PLAY_STORE_URL ?: GITHUB_RELEASE_URL
+    val getAppUrl: String get() = PLAY_STORE_URL ?: APK_DOWNLOAD_URL
 }

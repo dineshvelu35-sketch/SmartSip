@@ -46,6 +46,10 @@ import com.smartsip.dailygk.ui.components.questionFor
 import com.smartsip.dailygk.ui.components.rememberLanguage
 import kotlinx.coroutines.launch
 
+private val FLASHCARD_ORDER = listOf(
+    FlashcardMark.DIFFICULT.name, FlashcardMark.UNSEEN.name, FlashcardMark.EASY.name, FlashcardMark.MASTERED.name,
+)
+
 @Composable
 fun FlashcardsScreen(container: AppContainer, categoryId: String, onBack: () -> Unit) {
     val language = rememberLanguage(container)
@@ -54,9 +58,16 @@ fun FlashcardsScreen(container: AppContainer, categoryId: String, onBack: () -> 
     var title by remember { mutableStateOf("") }
     var index by remember { mutableIntStateOf(0) }
     var flipped by remember { mutableStateOf(false) }
+    // Saved Easy/Difficult/Mastered mark per card (flashcard_progress table), shown on the buttons.
+    var marks by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
 
     LaunchedEffect(categoryId, language) {
+        val saved = container.progressRepository.flashcardMarks()
+        marks = saved
+        // Spaced-repetition order, fixed for this visit: cards marked Difficult first, then new
+        // ones, then Easy; Mastered cards go to the end so they come up least.
         cards = container.contentRepository.getQuestionsForCategory(categoryId, language)
+            .sortedBy { FLASHCARD_ORDER.indexOf(saved[it.id] ?: FlashcardMark.UNSEEN.name) }
         title = container.contentRepository.getCategory(categoryId)?.nameFor(language).orEmpty()
         index = 0
         flipped = false
@@ -93,16 +104,26 @@ fun FlashcardsScreen(container: AppContainer, categoryId: String, onBack: () -> 
                 }
             }
             Text(stringResource(R.string.flashcard_tap_hint), style = MaterialTheme.typography.labelMedium)
+            val mastered = cards.count { marks[it.id] == FlashcardMark.MASTERED.name }
+            Text(stringResource(R.string.flashcard_mastered_count, mastered, cards.size), style = MaterialTheme.typography.labelMedium)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(
                     R.string.flashcard_mark_easy to FlashcardMark.EASY,
                     R.string.flashcard_mark_difficult to FlashcardMark.DIFFICULT,
                     R.string.flashcard_mark_mastered to FlashcardMark.MASTERED,
                 ).forEach { (label, mark) ->
-                    OutlinedButton(
-                        onClick = { scope.launch { container.progressRepository.setFlashcardMark(card.id, mark.name) } },
-                        modifier = Modifier.weight(1f),
-                    ) { Text(stringResource(label), maxLines = 1) }
+                    val selected = marks[card.id] == mark.name
+                    val onMark = {
+                        marks = marks + (card.id to mark.name)
+                        scope.launch { container.progressRepository.setFlashcardMark(card.id, mark.name) }
+                        // Marking a card means you are done with it for now: move on.
+                        if (index < cards.size - 1) { index++; flipped = false }
+                    }
+                    if (selected) {
+                        Button(onClick = onMark, modifier = Modifier.weight(1f)) { Text(stringResource(label), maxLines = 1) }
+                    } else {
+                        OutlinedButton(onClick = onMark, modifier = Modifier.weight(1f)) { Text(stringResource(label), maxLines = 1) }
+                    }
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -1,23 +1,20 @@
 package com.smartsip.dailygk.domain
 
 import com.google.common.truth.Truth.assertThat
-import com.smartsip.dailygk.data.local.entity.QuestionEntity
 import com.smartsip.dailygk.domain.quiz.QuestionAllocator
 import com.smartsip.dailygk.domain.quiz.QuestionAllocator.Slot
+import com.smartsip.dailygk.domain.quiz.QuestionRef
 import kotlin.random.Random
 import org.junit.Test
 
 class QuestionAllocatorTest {
 
     private fun pool(difficulty: String, n: Int) = (1..n).map {
-        QuestionEntity(
-            id = "${difficulty}_$it", categoryId = "science", type = "STANDARD_MCQ", difficulty = difficulty,
-            correctOptionIndex = 0, questionEn = "Q$it?", optionAEn = "A", optionBEn = "B", optionCEn = "C", optionDEn = "D",
-        )
+        QuestionRef(id = "${difficulty}_$it", categoryId = "science", type = "STANDARD_MCQ", difficulty = difficulty)
     }
 
     /** Plays sessions back to back against one shared history, like the app does. */
-    private fun play(eligible: List<QuestionEntity>, sessions: Int, count: Int, used: MutableSet<String>, random: Random): List<List<String>> =
+    private fun play(eligible: List<QuestionRef>, sessions: Int, count: Int, used: MutableSet<String>, random: Random): List<List<String>> =
         (1..sessions).map {
             val r = QuestionAllocator.pick(eligible, count, Slot.OPEN, used, random = random)
             used -= r.released

@@ -49,6 +49,14 @@ interface QuizDao {
 
     @Query("SELECT MIN(timeTakenSeconds) FROM quiz_attempts WHERE completedAtEpochMillis IS NOT NULL AND totalQuestions > 0 AND correctCount = totalQuestions")
     suspend fun fastestPerfectCompletionSeconds(): Int?
+
+    /** Distinct questions answered correctly per topic (Knowledge Passport). */
+    @Query(
+        """SELECT q.categoryId AS categoryId, COUNT(DISTINCT a.questionId) AS count
+           FROM quiz_attempt_answers a JOIN questions q ON q.id = a.questionId
+           WHERE a.isCorrect = 1 GROUP BY q.categoryId"""
+    )
+    suspend fun correctQuestionsByCategory(): List<CategoryCount>
 }
 
-data class CategoryAccuracy(val categoryId: String, val accuracy: Double)
+data class CategoryCount(val categoryId: String, val count: Int)

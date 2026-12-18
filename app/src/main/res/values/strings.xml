@@ -379,4 +379,13 @@
     <string name="privacy_policy_section_deletion_body">Settings &gt; Reset learning progress permanently erases your XP, streaks, quiz history and achievements on this device. Uninstalling the app removes everything else.</string>
     <string name="privacy_policy_offline_note">This policy is stored in the app itself, so you can read it anytime, even with no internet connection.</string>
     <string name="content_sources_note">Sources: many quiz questions come from Open Trivia DB (opentdb.com), licensed CC BY-SA 4.0, and are shown in English. Many facts are built from Wikidata (wikidata.org), which is CC0.</string>
+    <string name="flashcard_mastered_count">Mastered %1$d of %2$d</string>
+    <string name="search_answer">Answer: %1$s</string>
+    <string name="achievements_title">Achievements</string>
+    <string name="passport_explainer">Answer questions correctly in a topic to earn its Bronze, Silver and Gold stamps. Targets grow with the number of questions in each topic.</string>
+    <string name="passport_tier_none">Not yet</string>
+    <string name="passport_tier_bronze">Bronze</string>
+    <string name="passport_tier_silver">Silver</string>
+    <string name="passport_tier_gold">Gold</string>
+    <string name="passport_progress">%1$d / %2$d correct</string>
 </resources>

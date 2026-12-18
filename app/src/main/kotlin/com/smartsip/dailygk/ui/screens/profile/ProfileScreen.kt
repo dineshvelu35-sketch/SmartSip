@@ -8,9 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.EmojiEvents
@@ -39,6 +36,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.smartsip.dailygk.AppContainer
 import com.smartsip.dailygk.R
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.verticalScroll
+import com.smartsip.dailygk.ui.components.nameFor
+import com.smartsip.dailygk.domain.gamification.PassportEngine
 import com.smartsip.dailygk.domain.gamification.GamificationEngine
 import com.smartsip.dailygk.ui.components.achievementDescRes
 import com.smartsip.dailygk.ui.components.achievementNameRes
@@ -56,6 +57,13 @@ fun ProfileScreen(
     var unlockedIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var highestScore by remember { mutableStateOf<Int?>(null) }
     var fastestPerfect by remember { mutableStateOf<Int?>(null) }
+    var passport by remember { mutableStateOf<List<PassportEngine.Stamp>>(emptyList()) }
+    var categoryNames by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    val language = com.smartsip.dailygk.ui.components.rememberLanguage(container)
+    LaunchedEffect(language) {
+        passport = container.progressRepository.passport(language)
+        categoryNames = container.contentRepository.observeCategoriesOnce().associate { it.id to it.nameFor(language) }
+    }
 
     LaunchedEffect(Unit) {
         container.progressRepository.observeTotalXp().collect { totalXp = it }
@@ -81,7 +89,10 @@ fun ProfileScreen(
             )
         }
     ) { padding ->
-        Column(modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp)) {
                     BrandLogo(48.dp, Modifier.padding(bottom = 8.dp))
@@ -123,11 +134,49 @@ fun ProfileScreen(
             }
 
             Text(stringResource(R.string.knowledge_passport_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-
-            LazyVerticalGrid(columns = GridCells.Fixed(3), modifier = Modifier.fillMaxWidth()) {
-                items(GamificationEngine.ALL_ACHIEVEMENT_IDS) { id ->
-                    AchievementBadge(id = id, isUnlocked = id in unlockedIds)
+            val earned = passport.count { it.tier != PassportEngine.Tier.NONE }
+            Text(stringResource(R.string.knowledge_passport_stamps_earned, earned, passport.size), style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(R.string.passport_explainer), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            passport.chunked(3).forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    row.forEach { stamp ->
+                        PassportStamp(stamp, categoryNames[stamp.categoryId] ?: stamp.categoryId, Modifier.weight(1f))
+                    }
+                    repeat(3 - row.size) { androidx.compose.foundation.layout.Spacer(Modifier.weight(1f)) }
                 }
+            }
+
+            Text(stringResource(R.string.achievements_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            GamificationEngine.ALL_ACHIEVEMENT_IDS.chunked(3).forEach { row ->
+                Row(Modifier.fillMaxWidth()) {
+                    row.forEach { id ->
+                        Box(Modifier.weight(1f), contentAlignment = Alignment.TopCenter) { AchievementBadge(id = id, isUnlocked = id in unlockedIds) }
+                    }
+                    repeat(3 - row.size) { androidx.compose.foundation.layout.Spacer(Modifier.weight(1f)) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PassportStamp(stamp: PassportEngine.Stamp, name: String, modifier: Modifier = Modifier) {
+    val (tierRes, color) = when (stamp.tier) {
+        PassportEngine.Tier.GOLD -> R.string.passport_tier_gold to androidx.compose.ui.graphics.Color(0xFFD4A017)
+        PassportEngine.Tier.SILVER -> R.string.passport_tier_silver to androidx.compose.ui.graphics.Color(0xFF9CA3AF)
+        PassportEngine.Tier.BRONZE -> R.string.passport_tier_bronze to androidx.compose.ui.graphics.Color(0xFFB0703C)
+        PassportEngine.Tier.NONE -> R.string.passport_tier_none to MaterialTheme.colorScheme.outline
+    }
+    Card(modifier = modifier, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+        Column(Modifier.fillMaxWidth().padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(
+                if (stamp.tier == PassportEngine.Tier.NONE) Icons.Filled.Lock else Icons.Filled.EmojiEvents,
+                contentDescription = null, tint = color,
+            )
+            Text(name, style = MaterialTheme.typography.labelSmall, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 2)
+            Text(stringResource(tierRes), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = color)
+            stamp.nextTarget?.let {
+                Text(stringResource(R.string.passport_progress, stamp.correct, it), style = MaterialTheme.typography.labelSmall)
             }
         }
     }

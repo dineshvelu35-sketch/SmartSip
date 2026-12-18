@@ -92,6 +92,7 @@ fun SmartSipTheme(
     val view = LocalView.current
     if (!view.isInEditMode) {
         androidx.compose.runtime.SideEffect {
+            com.smartsip.dailygk.disableForcedDark(view)
             val window = (view.context as? android.app.Activity)?.window ?: return@SideEffect
             window.statusBarColor = colorScheme.background.toArgb()
             window.navigationBarColor = colorScheme.background.toArgb()

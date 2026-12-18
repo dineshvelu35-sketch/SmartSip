@@ -48,6 +48,12 @@ class MainActivity : ComponentActivity() {
 
         val container = (application as SmartSipApplication).container
 
+        // MIUI/HyperOS, ColorOS and Android 15's "make all apps dark" can ignore the theme's
+        // forceDarkAllowed=false and invert our Light colours. Opting out on the window's view
+        // tree itself is honoured by those implementations; SmartSipTheme repeats it for the
+        // Compose view. The app's own Dark and Follow System modes are unaffected.
+        disableForcedDark(window.decorView)
+
         setContent {
             val bootstrapState by combine(
                 container.userPreferencesRepository.themeMode,
@@ -117,5 +123,13 @@ private data class BootstrapState(val themeMode: AppThemeMode, val onboardingCom
 private fun LoadingScreen() {
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         CircularProgressIndicator()
+    }
+}
+
+/** Stops the OS from algorithmically darkening [view] and everything inside it. */
+fun disableForcedDark(view: android.view.View) {
+    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+        view.isForceDarkAllowed = false
+        view.rootView?.isForceDarkAllowed = false
     }
 }

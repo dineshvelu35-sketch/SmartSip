@@ -83,6 +83,9 @@ interface FlashcardDao {
 
     @Query("SELECT * FROM flashcard_progress")
     fun observeAll(): Flow<List<FlashcardProgressEntity>>
+
+    @Query("SELECT * FROM flashcard_progress")
+    suspend fun getAll(): List<FlashcardProgressEntity>
 }
 
 @Dao
@@ -92,4 +95,7 @@ interface PassportDao {
 
     @Query("SELECT * FROM knowledge_passport_stamps")
     fun observeAll(): Flow<List<PassportStampEntity>>
+
+    @Query("SELECT * FROM knowledge_passport_stamps")
+    suspend fun getAll(): List<PassportStampEntity>
 }

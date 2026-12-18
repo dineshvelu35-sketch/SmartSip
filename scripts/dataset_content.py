@@ -351,3 +351,275 @@ def wikidata_facts(datasets: Path, daily_count: int) -> tuple[list[dict], dict]:
     for f in facts:
         f.pop("_sl"), f.pop("_template")
     return facts, dict(stats)
+
+
+# ------------------------------------------------------------------ question datasets
+OTQA_SOURCE = "OpenTriviaQA (github.com/uberspot/OpenTriviaQA), CC BY-SA 4.0"
+MMLU_SOURCE = "MMLU (huggingface.co/datasets/cais/mmlu), MIT"
+ARC_SOURCE = "AI2 ARC (huggingface.co/datasets/allenai/ai2_arc), CC BY-SA 4.0"
+QASC_SOURCE = "QASC (huggingface.co/datasets/allenai/qasc), CC BY 4.0"
+LEARNCLASH_SOURCE = "LearnClash Open Trivia (github.com/Pluxia-GmbH/learnclash-open-trivia), CC BY 4.0"
+MILU_SOURCE = "AI4Bharat MILU (huggingface.co/datasets/ai4bharat/MILU), CC BY 4.0"
+DATASET_SOURCES = (OTDB_SOURCE, WD_SOURCE, OTQA_SOURCE, MMLU_SOURCE, ARC_SOURCE, QASC_SOURCE, LEARNCLASH_SOURCE, MILU_SOURCE)
+
+
+def is_dataset(item: dict) -> bool:
+    """English-only (or single-language) items from the open datasets; translations not required."""
+    return (item.get("sourceReference") or "").split(" | ")[0] in DATASET_SOURCES
+
+
+_norm = lambda t: re.sub(r"[^a-z0-9]+", " ", t.lower()).strip()
+
+
+def _mcq(prefix: str, category: str, difficulty: str, text: str, options: list[str], correct: str,
+         source: str, explanation: str | None = None) -> dict | None:
+    """Builds a 4-option question with a stable id and a deterministic option order."""
+    text = " ".join(text.split())
+    text = text[:1].upper() + text[1:]
+    options = [" ".join(o.split()) for o in options]
+    correct = " ".join(correct.split())
+    if not text or len(text) > 300 or correct not in options or len(options) != 4:
+        return None
+    if len({_norm(o) for o in options}) != 4 or not all(_norm(o) for o in options) or any(len(o) > 120 for o in options):
+        return None
+    if any(OTDB_SKIP.search(o) for o in options):
+        return None
+    qid = f"q_ds_{prefix}_" + hashlib.sha1((text + "|" + correct).encode()).hexdigest()[:12]
+    options = options[:]
+    random.Random(qid).shuffle(options)
+    q = {"id": qid, "categoryId": category, "difficulty": difficulty, "type": "STANDARD_MCQ",
+         "questionEn": text, "correctOptionIndex": options.index(correct), "sourceReference": source,
+         **{f"option{L}En": o for L, o in zip("ABCD", options)}}
+    if explanation:
+        q["explanationEn"] = explanation
+    return q
+
+
+def _tf(prefix: str, category: str, difficulty: str, text: str, truth: bool, source: str) -> dict:
+    qid = f"q_ds_{prefix}_" + hashlib.sha1((text + "|" + str(truth)).encode()).hexdigest()[:12]
+    return {"id": qid, "categoryId": category, "difficulty": difficulty, "type": "TRUE_FALSE", "questionEn": text,
+            "optionAEn": "True", "optionBEn": "False", "optionCEn": "", "optionDEn": "",
+            "correctOptionIndex": 0 if truth else 1, "sourceReference": source}
+
+
+def answer_fame(datasets: Path) -> dict[str, int]:
+    """Answer (lowercase) -> number of Wikipedia editions covering it: the answer lookups made by
+    fetch_datasets.py (answer_fame.json.gz) plus the entities already in the Wikidata download."""
+    fame: dict[str, int] = dict((_load(datasets / "answer_fame.json.gz") or {}).get("fame", {}))
+    raw = _load(datasets / "wikidata.json.gz")
+    if not raw:
+        return fame
+    for rows in raw["tables"].values():
+        for r in rows:
+            en = raw["labels"].get(r["item"], {}).get("en")
+            if en:
+                k = en.lower()
+                fame[k] = max(fame.get(k, 0), int(r.get("sl", 0)))
+    return fame
+
+
+YEAR_QUESTION = re.compile(r"\b(in )?(what|which) year\b|\bwhen (was|did|were)\b", re.I)
+
+OTQA_CATEGORY = {"general": "mixed_gk", "geography": "geography", "history": "world_history",
+                 "science-technology": "general_science", "world": "world_gk", "animals": "animals_birds",
+                 "humanities": "art_culture", "literature": "books_authors", "people": "famous_personalities",
+                 "religion-faith": "art_culture", "for-kids": "mixed_gk", "sports": "sports"}
+
+
+def opentriviaqa_questions(datasets: Path) -> list[dict]:
+    raw = _load(datasets / "opentriviaqa.json.gz")
+    if not raw:
+        return []
+    fame = answer_fame(datasets)
+    out = []
+    for r in raw["rows"]:
+        cat = OTQA_CATEGORY.get(r["category"])
+        if not cat:
+            continue
+        opts = r["options"]
+        if len(opts) == 2 and {o.lower() for o in opts} == {"true", "false"}:
+            out.append(_tf("otqa", cat, "EASY" if r["category"] == "for-kids" else "MEDIUM",
+                           " ".join(r["question"].split()), r["answer"].lower() == "true", OTQA_SOURCE))
+            continue
+        # No difficulty in the source: children's questions are Beginner; otherwise the better
+        # known the answer (Wikipedia language editions about it), the easier the question.
+        if r["category"] == "for-kids":
+            diff = "EASY"
+        elif YEAR_QUESTION.search(r["question"]):
+            diff = "HARD"  # recalling an exact year is hard for most people
+        else:
+            f = fame.get(r["answer"].strip().lower())
+            diff = "MEDIUM" if f is None else "EASY" if f >= 120 else "HARD" if f < 40 else "MEDIUM"
+        q = _mcq("otqa", cat, diff, r["question"], opts, r["answer"], OTQA_SOURCE)
+        if q:
+            out.append(q)
+    return out
+
+
+# MMLU subjects that are general knowledge (no law, maths drills, medicine practice or passages).
+MMLU_SUBJECTS = {
+    "astronomy": ("space_astronomy", "HARD"), "high_school_biology": ("biology", "MEDIUM"),
+    "college_biology": ("biology", "HARD"), "high_school_chemistry": ("chemistry", "MEDIUM"),
+    "college_chemistry": ("chemistry", "HARD"), "high_school_physics": ("physics", "MEDIUM"),
+    "conceptual_physics": ("physics", "MEDIUM"), "college_physics": ("physics", "HARD"),
+    "high_school_computer_science": ("computer_science", "MEDIUM"), "college_computer_science": ("computer_science", "HARD"),
+    "computer_security": ("computer_science", "HARD"), "machine_learning": ("ai_tech", "HARD"),
+    "high_school_geography": ("geography", "MEDIUM"), "prehistory": ("world_history", "HARD"),
+    "world_religions": ("art_culture", "MEDIUM"), "global_facts": ("world_gk", "HARD"),
+    "miscellaneous": ("mixed_gk", "MEDIUM"), "nutrition": ("human_body", "MEDIUM"),
+    "high_school_macroeconomics": ("economics", "MEDIUM"), "high_school_microeconomics": ("economics", "MEDIUM"),
+    "electrical_engineering": ("physics", "HARD"),
+}
+
+
+def mmlu_questions(datasets: Path) -> list[dict]:
+    raw = _load(datasets / "mmlu.json.gz")
+    out = []
+    for r in (raw or {}).get("rows", []):
+        m = MMLU_SUBJECTS.get(r.get("subject"))
+        ch = r.get("choices") or []
+        if not m or len(ch) != 4 or not isinstance(r.get("answer"), int):
+            continue
+        q = _mcq("mmlu", m[0], m[1], r["question"], [str(c) for c in ch], str(ch[r["answer"]]), MMLU_SOURCE)
+        if q:
+            out.append(q)
+    return out
+
+
+def _labelled(choices: dict, key: str) -> tuple[list[str], str | None]:
+    texts, labels = choices.get("text", []), choices.get("label", [])
+    correct = texts[labels.index(key)] if key in labels else None
+    return texts, correct
+
+
+def arc_questions(datasets: Path) -> list[dict]:
+    raw = _load(datasets / "arc.json.gz")
+    out = []
+    for r in (raw or {}).get("rows", []):
+        texts, correct = _labelled(r.get("choices") or {}, r.get("answerKey"))
+        if correct is None:
+            continue
+        diff = "EASY" if r.get("_config") == "ARC-Easy" else "MEDIUM"
+        q = _mcq("arc", "general_science", diff, r["question"], texts, correct, ARC_SOURCE)
+        if q:
+            out.append(q)
+    return out
+
+
+def qasc_questions_and_facts(datasets: Path) -> tuple[list[dict], list[dict]]:
+    raw = _load(datasets / "qasc.json.gz")
+    qs, facts, seen = [], [], set()
+    for r in (raw or {}).get("rows", []):
+        texts, correct = _labelled(r.get("choices") or {}, r.get("answerKey"))
+        if correct is not None and len(texts) >= 4:
+            # QASC offers eight options; keep the answer and three fixed distractors.
+            others = [t for t in texts if t != correct]
+            random.Random(r.get("id", r["question"])).shuffle(others)
+            q = _mcq("qasc", "general_science", "MEDIUM", r["question"], [correct] + others[:3], correct, QASC_SOURCE,
+                     explanation=_sentence(r.get("combinedfact")))
+            if q:
+                qs.append(q)
+        for key in ("fact1", "fact2", "combinedfact"):
+            text = _sentence(r.get(key))
+            if text and _norm(text) not in seen and len(text) >= 25:
+                seen.add(_norm(text))
+                facts.append({"id": "fact_ds_qasc_" + hashlib.sha1(text.encode()).hexdigest()[:12],
+                              "categoryId": "general_science", "isDailyFact": False, "difficulty": "MEDIUM",
+                              "sourceReference": QASC_SOURCE, "textEn": text})
+    return qs, facts
+
+
+def _sentence(s: str | None) -> str | None:
+    s = " ".join((s or "").split()).strip()
+    if not s:
+        return None
+    s = s[0].upper() + s[1:]
+    return s if s[-1] in ".!?" else s + "."
+
+
+LEARNCLASH_CATEGORY = {"Science": "general_science", "Geography": "geography", "History": "world_history",
+                       "General Knowledge": "mixed_gk", "Sports": "sports", "Food & Drink": "everyday_science",
+                       "Mythology": "art_culture", "Pop Culture": "mixed_gk"}
+
+
+def learnclash_facts(datasets: Path) -> list[dict]:
+    """Free-answer questions (no options), so they become information entries only."""
+    raw = _load(datasets / "learnclash.json.gz")
+    out = []
+    for r in (raw or {}).get("rows", []):
+        text = f"{r['question']} Answer: {r['answer']}. {r['explanation']}"
+        out.append({"id": f"fact_ds_learnclash_{r['id']}", "categoryId": LEARNCLASH_CATEGORY.get(r["category"], "mixed_gk"),
+                    "isDailyFact": False, "difficulty": "MEDIUM", "sourceReference": LEARNCLASH_SOURCE, "textEn": text})
+    return out
+
+
+MILU_LANG = {"english": None, "tamil": "Ta", "telugu": "Te", "hindi": "Hi"}
+
+
+def milu_questions(datasets: Path) -> list[dict]:
+    """MILU (gated; present only when it was fetched with an HF token). Tamil, Telugu and Hindi
+    items are single-language: they are shown only in that language (see the '| native:' tag
+    the app's English queries exclude)."""
+    raw = _load(datasets / "milu.json.gz")
+    out = []
+    for r in (raw or {}).get("rows", []):
+        lang = next((v for k, v in MILU_LANG.items() if k in str(r.get("language", r.get("_config", ""))).lower()), "?")
+        if lang == "?":
+            continue
+        opts = [r.get(f"option{i}") for i in range(1, 5)]
+        target = str(r.get("target", ""))
+        if not all(opts) or not target.startswith("option"):
+            continue
+        correct = opts[int(target[-1]) - 1]
+        domain = str(r.get("domain", ""))
+        diff = "HARD" if any(d in domain for d in ("STEM", "Engineering", "Law")) else "MEDIUM"
+        cat = "india_gk"
+        src = MILU_SOURCE + (f" | native:{lang.lower()}" if lang else "")
+        q = _mcq("milu", cat, diff, str(r["question"]), [str(o) for o in opts], str(correct), src)
+        if not q:
+            continue
+        if lang:  # single-language item: same text in its language columns
+            q[f"question{lang}"] = q["questionEn"]
+            for L in "ABCD":
+                q[f"option{L}{lang}"] = q[f"option{L}En"]
+        out.append(q)
+    return out
+
+
+# ------------------------------------------------------------------ quiz -> information
+ANSWER_WORD = {"En": "Answer", "Ta": "விடை", "Te": "జవాబు", "Hi": "उत्तर"}
+TF_WORD = {"En": ("True", "False"), "Ta": ("சரி", "தவறு"), "Te": ("నిజం", "తప్పు"), "Hi": ("सही", "गलत")}
+NEEDS_OPTIONS = re.compile(r"\b(which of (the following|these)|following|these)\b", re.I)
+
+
+def facts_from_questions(questions: list[dict]) -> list[dict]:
+    """Every quiz question is also kept as an information entry (question plus its answer), so
+    whatever the quiz asks can also be read and searched."""
+    out = []
+    for q in questions:
+        if q["id"].startswith("q_reasoning") or q.get("type") == "PICTURE_MCQ":
+            continue
+        if "| native:" in (q.get("sourceReference") or ""):
+            continue  # single-language MILU items have no English text to show
+        fact = {"id": "fact_q_" + q["id"][2:], "categoryId": q["categoryId"], "isDailyFact": False,
+                "difficulty": q.get("difficulty", "MEDIUM"), "sourceReference": q.get("sourceReference")}
+        for lang in ("En", "Ta", "Te", "Hi"):
+            text = q.get(f"question{lang}")
+            if not text:
+                continue
+            if q.get("type") == "TRUE_FALSE":
+                answer = TF_WORD[lang][q["correctOptionIndex"]]
+            else:
+                answer = q.get(f"option{'ABCD'[q['correctOptionIndex']]}{lang}")
+                if not answer:
+                    continue
+                if NEEDS_OPTIONS.search(q["questionEn"]):
+                    opts = [q.get(f"option{L}{lang}") for L in "ABCD"]
+                    if all(opts):
+                        text += " (" + ", ".join(opts) + ")"
+            line = f"{text} {ANSWER_WORD[lang]}: {answer}."
+            expl = q.get(f"explanation{lang}")
+            fact[f"text{lang}"] = line + (f" {expl}" if expl else "")
+        if fact.get("textEn"):
+            out.append(fact)
+    return out

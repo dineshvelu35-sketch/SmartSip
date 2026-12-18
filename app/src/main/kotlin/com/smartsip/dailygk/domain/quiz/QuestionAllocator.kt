@@ -1,6 +1,5 @@
 package com.smartsip.dailygk.domain.quiz
 
-import com.smartsip.dailygk.data.local.entity.QuestionEntity
 import kotlin.random.Random
 
 /**
@@ -18,12 +17,15 @@ import kotlin.random.Random
  *   draw from different parts of the bank first and only borrow from each other when their
  *   own part runs out.
  */
+/** Just what selection needs; full questions are loaded only for the ones picked. */
+data class QuestionRef(val id: String, val categoryId: String, val type: String, val difficulty: String)
+
 object QuestionAllocator {
 
     enum class Slot { HOME_DAILY, DAILY, BRAIN_WORKOUT, WEEKLY, OPEN }
 
     /** Stable across launches and APK updates: String.hashCode() is fixed by the Java spec. */
-    fun preferredSlot(question: QuestionEntity): Slot {
+    fun preferredSlot(question: QuestionRef): Slot {
         if (question.difficulty != "MEDIUM") return Slot.OPEN
         return when (Math.floorMod(question.id.hashCode(), 5)) {
             0 -> Slot.HOME_DAILY
@@ -39,10 +41,10 @@ object QuestionAllocator {
      * @param released ids to drop from the usage history because their pool just started a new
      *   cycle. The caller removes these and then records [picked].
      */
-    data class Result(val picked: List<QuestionEntity>, val released: Set<String>)
+    data class Result(val picked: List<QuestionRef>, val released: Set<String>)
 
     fun pick(
-        eligible: List<QuestionEntity>,
+        eligible: List<QuestionRef>,
         count: Int,
         slot: Slot,
         used: Set<String>,

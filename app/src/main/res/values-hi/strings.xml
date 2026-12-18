@@ -317,4 +317,13 @@
     <string name="privacy_policy_section_deletion_body">सेटिंग्स &gt; सीखने की प्रगति रीसेट करें, इस डिवाइस पर आपके XP, स्ट्रीक, क्विज़ इतिहास और उपलब्धियों को स्थायी रूप से मिटा देता है। ऐप को अनइंस्टॉल करने से बाकी सब कुछ हट जाता है।</string>
     <string name="privacy_policy_offline_note">यह नीति ऐप में ही संग्रहित है, इसलिए आप इसे बिना इंटरनेट कनेक्शन के भी कभी भी पढ़ सकते हैं।</string>
     <string name="content_sources_note">स्रोत: कई क्विज़ प्रश्न Open Trivia DB (opentdb.com) से CC BY-SA 4.0 लाइसेंस के तहत लिए गए हैं और केवल अंग्रेज़ी में दिखते हैं। कई तथ्य Wikidata (wikidata.org, CC0) के डेटा से बनाए गए हैं।</string>
+    <string name="flashcard_mastered_count">महारत: %2$d में से %1$d</string>
+    <string name="search_answer">उत्तर: %1$s</string>
+    <string name="achievements_title">उपलब्धियाँ</string>
+    <string name="passport_explainer">किसी विषय में प्रश्नों के सही उत्तर देकर उसके कांस्य, रजत और स्वर्ण स्टाम्प पाएँ। हर विषय में प्रश्नों की संख्या के अनुसार लक्ष्य तय होते हैं।</string>
+    <string name="passport_tier_none">अभी नहीं</string>
+    <string name="passport_tier_bronze">कांस्य</string>
+    <string name="passport_tier_silver">रजत</string>
+    <string name="passport_tier_gold">स्वर्ण</string>
+    <string name="passport_progress">%1$d / %2$d सही</string>
 </resources>

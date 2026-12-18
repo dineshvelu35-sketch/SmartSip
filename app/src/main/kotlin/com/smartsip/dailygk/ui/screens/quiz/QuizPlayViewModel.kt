@@ -121,7 +121,9 @@ class QuizPlayViewModel(
                 .filter { !it.isCorrect }.map { it.questionId }
             return content.getQuestionsByIds(wrong).shuffled(random)
         }
-        val pool = content.getAllQuestionsAvailableIn(language)
+        // Choose from light references (id, topic, type, difficulty); only the questions
+        // actually picked are loaded in full. The bank has tens of thousands of questions.
+        val pool = content.getQuestionRefsAvailableIn(language)
         val picker = container.questionPicker
         val byId = pool.associateBy { it.id }
         // Reasoning questions belong only to the Brain Workout and picture questions only to the
@@ -131,7 +133,7 @@ class QuizPlayViewModel(
         val general = gk.filter { it.type != "PICTURE_MCQ" }
         val intermediate = general.filter { it.difficulty == "MEDIUM" }
 
-        return when (mode) {
+        val picked = when (mode) {
             "HOME_DAILY" -> picker.scheduled(Slot.HOME_DAILY, byId, listOf(intermediate to SCHEDULED_DAILY_COUNT), random)
             "DAILY" -> picker.scheduled(Slot.DAILY, byId, listOf(intermediate to SCHEDULED_DAILY_COUNT), random)
             // 5 Intermediate GK questions + 1 logical-reasoning question, fixed for the day.
@@ -156,6 +158,8 @@ class QuizPlayViewModel(
                 picker.fresh(eligible, if (mode == "TWO_PLAYER") TWO_PLAYER_COUNT else SESSION_COUNT, random)
             }
         }
+        val full = content.getQuestionsByIds(picked.map { it.id }).associateBy { it.id }
+        return picked.mapNotNull { full[it.id] }
     }
 
     private fun showQuestion(index: Int) {

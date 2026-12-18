@@ -88,11 +88,24 @@ class ProgressRepository(private val db: AppDatabase) {
         db.achievementDao().observeUnlocked().first().map { it.achievementId }.toSet()
 
     fun observeFlashcardProgress(): Flow<List<FlashcardProgressEntity>> = db.flashcardDao().observeAll()
+    suspend fun flashcardMarks(): Map<String, String> =
+        db.flashcardDao().getAll().associate { it.contentId to it.mark }
+
     suspend fun setFlashcardMark(contentId: String, mark: String) {
         db.flashcardDao().upsert(FlashcardProgressEntity(contentId, mark, System.currentTimeMillis()))
     }
 
     fun observePassportStamps(): Flow<List<PassportStampEntity>> = db.passportDao().observeAll()
+
+    /** One Knowledge Passport stamp per topic that has questions in [language]. */
+    suspend fun passport(language: com.smartsip.dailygk.data.model.Language): List<com.smartsip.dailygk.domain.gamification.PassportEngine.Stamp> {
+        val counts = db.questionDao().countByCategoryAvailableIn(language.code).associate { it.categoryId to it.count }
+        val correct = db.quizDao().correctQuestionsByCategory().associate { it.categoryId to it.count }
+        val legacy = db.passportDao().getAll().map { it.categoryId }.toSet()
+        return db.categoryDao().getAll().map { c ->
+            com.smartsip.dailygk.domain.gamification.PassportEngine.stamp(c.id, counts[c.id] ?: 0, correct[c.id] ?: 0, c.id in legacy)
+        }
+    }
     suspend fun earnPassportStamp(categoryId: String) {
         db.passportDao().earnStamp(PassportStampEntity(categoryId, System.currentTimeMillis()))
     }

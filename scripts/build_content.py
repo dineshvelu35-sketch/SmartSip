@@ -39,7 +39,6 @@ import importlib.util as _ilu
 _spec = _ilu.spec_from_file_location("dataset_content", Path(__file__).resolve().parent / "dataset_content.py")
 dataset_content = _ilu.module_from_spec(_spec)
 _spec.loader.exec_module(dataset_content)
-ENGLISH_ONLY_SOURCES = (dataset_content.OTDB_SOURCE, dataset_content.WD_SOURCE)
 
 VALID_DIFFICULTIES = {"EASY", "MEDIUM", "HARD"}
 VALID_QUESTION_TYPES = {"STANDARD_MCQ", "TRUE_FALSE", "PICTURE_MCQ", "RAPID_FIRE"}
@@ -125,13 +124,23 @@ def main() -> int:
             all_questions.append(q)
 
 
-    # ---- 2a. Open dataset questions (English only, see scripts/dataset_content.py) ----
-    otdb = dataset_content.opentdb_questions(SRC / "datasets")
-    for q in otdb:
-        if q["id"] in seen_ids:
-            fail(f"Duplicate id '{q['id']}' (Open Trivia DB)")
-        seen_ids.add(q["id"])
-    all_questions.extend(otdb)
+    # ---- 2a. Open dataset questions (see scripts/dataset_content.py) ----
+    ds = SRC / "datasets"
+    qasc_qs, qasc_facts = dataset_content.qasc_questions_and_facts(ds)
+    dataset_q_lists = {
+        "Open Trivia DB": dataset_content.opentdb_questions(ds),
+        "OpenTriviaQA": dataset_content.opentriviaqa_questions(ds),
+        "MMLU": dataset_content.mmlu_questions(ds),
+        "AI2 ARC": dataset_content.arc_questions(ds),
+        "QASC": qasc_qs,
+        "AI4Bharat MILU": dataset_content.milu_questions(ds),
+    }
+    for name, qs in dataset_q_lists.items():
+        for q in qs:
+            if q["id"] in seen_ids:
+                continue  # the same question listed twice in its source
+            seen_ids.add(q["id"])
+            all_questions.append(q)
 
     # ---- 2b. Quality gates: duplicates, option sanity, translation completeness ----
     import re as _re
@@ -149,8 +158,8 @@ def main() -> int:
             if len(set(opts)) != 4:
                 fail(f"Question '{q['id']}' has duplicate answer options")
         for lang in ("Ta", "Te", "Hi"):
-            if q.get("sourceReference") in ENGLISH_ONLY_SOURCES:
-                break  # shown only when the app language is English
+            if dataset_content.is_dataset(q):
+                break  # dataset items are English (or single-language) only
             if not q.get(f"question{lang}", "").strip():
                 fail(f"Question '{q['id']}' missing question{lang}")
             if not q.get(f"explanation{lang}", "").strip() and q.get("explanationEn"):
@@ -193,18 +202,31 @@ def main() -> int:
             return None
         return norm(q[f"option{'ABCD'[q['correctOptionIndex']]}En"])
 
-    kept_q, by_answer, tf_kept = [], {}, []
+    # Indexed by (answer, word): only questions sharing a word with the same answer are compared,
+    # which keeps this fast with tens of thousands of questions.
+    from collections import defaultdict
+    index: dict = defaultdict(list)
+    kept_q = []
     for q in all_questions:
         w, ans = words(q["questionEn"]), correct_answer(q)
-        peers = tf_kept if ans is None else by_answer.get(ans, [])
+        group = "TF" if ans is None else ans
         threshold = 0.5 if ans is None else 0.3
-        clash = next((p for p, pw in peers
-                      if len(w & pw) / max(1, len(w | pw)) >= threshold
-                      and frozenset((p["id"], q["id"])) not in distinct_fact_pairs), None)
+        seen_peer, clash = set(), None
+        for token in w:
+            for pid, pw in index[(group, token)]:
+                if pid in seen_peer:
+                    continue
+                seen_peer.add(pid)
+                if len(w & pw) / max(1, len(w | pw)) >= threshold and frozenset((pid, q["id"])) not in distinct_fact_pairs:
+                    clash = pid
+                    break
+            if clash:
+                break
         if clash is not None and not q.get("imageAssetName"):
             dropped.append(("question", q["id"]))
             continue
-        (tf_kept if ans is None else by_answer.setdefault(ans, [])).append((q, w))
+        for token in w:
+            index[(group, token)].append((q["id"], w))
         kept_q.append(q)
     kept_f, fact_words = [], []
     for f in all_facts:
@@ -219,9 +241,13 @@ def main() -> int:
     # Wikidata facts come from fixed templates, so exact-text duplicates are the only kind
     # possible (pairwise similarity over ~100k items would also be far too slow).
     wd_facts, wd_stats = dataset_content.wikidata_facts(SRC / "datasets", DAILY_DATASET_FACTS)
+    question_facts = dataset_content.facts_from_questions(all_questions)
+    learnclash = dataset_content.learnclash_facts(ds)
+    fact_sources = {"Wikidata": wd_facts, "QASC science facts": qasc_facts, "LearnClash": learnclash,
+                    "From quiz questions": question_facts}
     seen_text = {norm(f["textEn"]) for f in all_facts}
     dataset_facts = []
-    for f in wd_facts:
+    for f in wd_facts + qasc_facts + learnclash + question_facts:
         key = norm(f["textEn"])
         if key in seen_text or f["id"] in seen_ids:
             continue
@@ -292,7 +318,7 @@ def main() -> int:
     # "traditional quiz" formats); RAPID_FIRE and PICTURE_MCQ stay exclusive
     # to their own dedicated quiz modes per spec section 7.
     mock_pool = [q for q in all_questions if q.get("type", "STANDARD_MCQ") in ("STANDARD_MCQ", "TRUE_FALSE")
-                 and q.get("sourceReference") not in ENGLISH_ONLY_SOURCES]
+                 and not dataset_content.is_dataset(q)]
     rng = random.Random(42)  # deterministic across rebuilds
     NUM_MOCK_TESTS = 20
     TEST_LENGTH = 10
@@ -321,27 +347,32 @@ def main() -> int:
         print(f"wrote {out_path.relative_to(ROOT)} ({len(items)} items)")
 
     write_array("facts.json", all_facts)
-    write_array("questions.json", all_questions)
+    curated_questions = [q for q in all_questions if not dataset_content.is_dataset(q)]
+    dataset_questions = [q for q in all_questions if dataset_content.is_dataset(q)]
+    write_array("questions.json", curated_questions)
     write_array("historical_events.json", all_events)
     write_array("word_of_day.json", all_words)
     write_array("mock_tests.json", mock_tests)
     DATASET_ASSETS.mkdir(parents=True, exist_ok=True)
     for old_chunk in DATASET_ASSETS.glob("*.json"):
         old_chunk.unlink()
-    for n in range(0, len(dataset_facts), DATASET_CHUNK):
-        chunk = [{k: v for k, v in f.items() if v is not None} for f in dataset_facts[n:n + DATASET_CHUNK]]
-        with (DATASET_ASSETS / f"facts_wd_{n // DATASET_CHUNK + 1:03d}.json").open("w", encoding="utf-8") as fh:
-            json.dump(chunk, fh, ensure_ascii=False, separators=(",", ":"))
-    if dataset_facts:
+    def write_chunks(prefix: str, items: list[dict]) -> None:
+        for n in range(0, len(items), DATASET_CHUNK):
+            chunk = [{k: v for k, v in it.items() if v is not None} for it in items[n:n + DATASET_CHUNK]]
+            with (DATASET_ASSETS / f"{prefix}_{n // DATASET_CHUNK + 1:03d}.json").open("w", encoding="utf-8") as fh:
+                json.dump(chunk, fh, ensure_ascii=False, separators=(",", ":"))
+    write_chunks("questions_ds", dataset_questions)
+    write_chunks("facts_ds", dataset_facts)
+    if dataset_facts or dataset_questions:
         import zlib
         crc = 0
-        for chunk_file in sorted(DATASET_ASSETS.glob("facts_wd_*.json")):
+        for chunk_file in sorted(DATASET_ASSETS.glob("*.json")):
             crc = zlib.crc32(chunk_file.read_bytes(), crc)
         # The app re-imports the pack whenever this checksum changes (DatabaseSeeder).
         (DATASET_ASSETS / "version.txt").write_text(str(crc & 0x7FFFFFFF))
     else:
         (DATASET_ASSETS / "version.txt").unlink(missing_ok=True)
-    print(f"wrote {len(dataset_facts)} Wikidata facts to {DATASET_ASSETS.relative_to(ROOT)}")
+    print(f"wrote {len(dataset_questions)} questions and {len(dataset_facts)} facts to {DATASET_ASSETS.relative_to(ROOT)}")
     # Items dropped as duplicates may already be on devices from an earlier pack; the seeder
     # deletes these ids so they leave the quiz and fact pools after an update.
     retired = {"questionIds": sorted(i for t, i in dropped if t == "question"),
@@ -378,7 +409,12 @@ def main() -> int:
           f"{sum(1 for f in dataset_facts if f['isDailyFact'])})")
     for t, c in sorted(wd_stats.items()):
         print(f"   - {t:22s}: {c}")
-    print(f"Open Trivia DB qs    : {sum(1 for q in all_questions if q.get('sourceReference') == dataset_content.OTDB_SOURCE)} (English only)")
+    kept_ids = {q["id"] for q in all_questions}
+    for name, qs in dataset_q_lists.items():
+        print(f"Questions from {name:15s}: {sum(1 for q in qs if q['id'] in kept_ids)}")
+    kept_f = {f["id"] for f in dataset_facts}
+    for name, fs in fact_sources.items():
+        print(f"Facts {name:24s}: {sum(1 for f in fs if f['id'] in kept_f)}")
     print(f"TOTAL facts          : {len(all_facts) + len(dataset_facts)}")
     print(f"Historical events    : {len(all_events)}")
     print(f"Word of the Day      : {len(all_words)}")

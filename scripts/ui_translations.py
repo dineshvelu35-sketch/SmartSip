@@ -364,3 +364,21 @@ T["content_sources_note"] = (
     "మూలాలు: చాలా క్విజ్ ప్రశ్నలు Open Trivia DB (opentdb.com) నుంచి CC BY-SA 4.0 లైసెన్స్‌తో తీసుకున్నవి; అవి ఆంగ్లంలో మాత్రమే చూపబడతాయి. చాలా విశేషాలు Wikidata (wikidata.org, CC0) డేటా నుంచి రూపొందించినవి.",
     "स्रोत: कई क्विज़ प्रश्न Open Trivia DB (opentdb.com) से CC BY-SA 4.0 लाइसेंस के तहत लिए गए हैं और केवल अंग्रेज़ी में दिखते हैं। कई तथ्य Wikidata (wikidata.org, CC0) के डेटा से बनाए गए हैं।",
 )
+NEW_EN['flashcard_mastered_count'] = 'Mastered %1$d of %2$d'
+T['flashcard_mastered_count'] = ('தேர்ச்சி பெற்றவை: %2$d இல் %1$d', 'నేర్చుకున్నవి: %2$d లో %1$d', 'महारत: %2$d में से %1$d')
+NEW_EN['search_answer'] = 'Answer: %1$s'
+T['search_answer'] = ('விடை: %1$s', 'జవాబు: %1$s', 'उत्तर: %1$s')
+NEW_EN['achievements_title'] = 'Achievements'
+T['achievements_title'] = ('சாதனைகள்', 'విజయాలు', 'उपलब्धियाँ')
+NEW_EN['passport_explainer'] = 'Answer questions correctly in a topic to earn its Bronze, Silver and Gold stamps. Targets grow with the number of questions in each topic.'
+T['passport_explainer'] = ('ஒரு தலைப்பில் கேள்விகளுக்குச் சரியாகப் பதிலளித்து வெண்கலம், வெள்ளி, தங்க முத்திரைகளைப் பெறுங்கள். ஒவ்வொரு தலைப்பிலும் உள்ள கேள்விகளின் எண்ணிக்கைக்கு ஏற்ப இலக்குகள் அமையும்.', 'ఒక అంశంలో ప్రశ్నలకు సరైన జవాబులు ఇచ్చి కాంస్య, రజత, స్వర్ణ ముద్రలు పొందండి. ప్రతి అంశంలోని ప్రశ్నల సంఖ్యను బట్టి లక్ష్యాలు ఉంటాయి.', 'किसी विषय में प्रश्नों के सही उत्तर देकर उसके कांस्य, रजत और स्वर्ण स्टाम्प पाएँ। हर विषय में प्रश्नों की संख्या के अनुसार लक्ष्य तय होते हैं।')
+NEW_EN['passport_tier_none'] = 'Not yet'
+T['passport_tier_none'] = ('இன்னும் இல்லை', 'ఇంకా లేదు', 'अभी नहीं')
+NEW_EN['passport_tier_bronze'] = 'Bronze'
+T['passport_tier_bronze'] = ('வெண்கலம்', 'కాంస్యం', 'कांस्य')
+NEW_EN['passport_tier_silver'] = 'Silver'
+T['passport_tier_silver'] = ('வெள்ளி', 'రజతం', 'रजत')
+NEW_EN['passport_tier_gold'] = 'Gold'
+T['passport_tier_gold'] = ('தங்கம்', 'స్వర్ణం', 'स्वर्ण')
+NEW_EN['passport_progress'] = '%1$d / %2$d correct'
+T['passport_progress'] = ('%1$d / %2$d சரி', '%1$d / %2$d సరైనవి', '%1$d / %2$d सही')

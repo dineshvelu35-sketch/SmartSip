@@ -1,8 +1,8 @@
 package com.smartsip.dailygk.data.repository
 
 import com.smartsip.dailygk.data.datastore.UserPreferencesRepository
-import com.smartsip.dailygk.data.local.entity.QuestionEntity
 import com.smartsip.dailygk.domain.quiz.QuestionAllocator
+import com.smartsip.dailygk.domain.quiz.QuestionRef
 import com.smartsip.dailygk.domain.quiz.QuestionAllocator.Slot
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -19,7 +19,7 @@ class QuestionPicker(private val prefs: UserPreferencesRepository) {
     private val mutex = Mutex()
 
     /** Fresh questions for a free-play session; recorded as used immediately. */
-    suspend fun fresh(eligible: List<QuestionEntity>, count: Int, random: Random = Random.Default): List<QuestionEntity> =
+    suspend fun fresh(eligible: List<QuestionRef>, count: Int, random: Random = Random.Default): List<QuestionRef> =
         mutex.withLock {
             val today = LocalDate.now()
             val result = QuestionAllocator.pick(eligible, count, Slot.OPEN, prefs.usedQuestionIds(), lockedFor(null, today), random)
@@ -34,10 +34,10 @@ class QuestionPicker(private val prefs: UserPreferencesRepository) {
      */
     suspend fun scheduled(
         slot: Slot,
-        byId: Map<String, QuestionEntity>,
-        parts: List<Pair<List<QuestionEntity>, Int>>,
+        byId: Map<String, QuestionRef>,
+        parts: List<Pair<List<QuestionRef>, Int>>,
         random: Random = Random.Default,
-    ): List<QuestionEntity> = mutex.withLock {
+    ): List<QuestionRef> = mutex.withLock {
         val today = LocalDate.now()
         val period = periodKey(slot, today)
         prefs.quizAllocation(slot.name)?.let { (storedPeriod, ids) ->
@@ -48,7 +48,7 @@ class QuestionPicker(private val prefs: UserPreferencesRepository) {
         }
         val locked = lockedFor(slot, today).toMutableSet()
         var used = prefs.usedQuestionIds()
-        val picked = ArrayList<QuestionEntity>()
+        val picked = ArrayList<QuestionRef>()
         for ((eligible, count) in parts) {
             val result = QuestionAllocator.pick(eligible, count, slot, used, locked, random)
             prefs.recordQuestionUse(result.released, result.picked.map { it.id })

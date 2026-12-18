@@ -34,6 +34,7 @@ import com.smartsip.dailygk.data.local.entity.HistoricalEventEntity
 import com.smartsip.dailygk.ui.components.descriptionFor
 import com.smartsip.dailygk.ui.components.explanationFor
 import com.smartsip.dailygk.ui.components.nameFor
+import com.smartsip.dailygk.ui.components.optionsFor
 import com.smartsip.dailygk.ui.components.questionFor
 import com.smartsip.dailygk.ui.components.rememberLanguage
 import com.smartsip.dailygk.ui.components.textFor
@@ -56,12 +57,18 @@ fun SearchScreen(container: AppContainer, onBack: () -> Unit) {
 
     // Debounced offline search across facts, questions, categories and historical events,
     // in every stored language so users can type in whichever script they prefer.
+    val answerLabel = stringResource(R.string.search_answer)
     LaunchedEffect(query, language) {
         val q = query.trim()
         if (q.length < 2) { hits = emptyList(); return@LaunchedEffect }
         kotlinx.coroutines.delay(250)
         val facts = container.contentRepository.searchFacts(q).map { SearchHit("Fact", it.textFor(language), it.explanationFor(language)) }
-        val questions = container.contentRepository.searchQuestions(q).map { SearchHit("Quiz", it.questionFor(language), it.explanationFor(language)) }
+        // Quiz hits show their answer too, so a search works as a lookup, not just a pointer.
+        val questions = container.contentRepository.searchQuestions(q).map {
+            val answer = it.optionsFor(language).getOrNull(it.correctOptionIndex).orEmpty()
+            val detail = listOfNotNull(answerLabel.format(answer), it.explanationFor(language)).joinToString("\n")
+            SearchHit("Quiz", it.questionFor(language), detail)
+        }
         val cats = container.contentRepository.observeCategoriesOnce().filter { c ->
             listOfNotNull(c.nameEn, c.nameTa, c.nameTe, c.nameHi).any { it.contains(q, ignoreCase = true) }
         }.map { SearchHit("Category", it.nameFor(language), null) }

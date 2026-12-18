@@ -33,6 +33,27 @@ class ContentRepository(private val db: AppDatabase) {
             return Math.floorMod(step.toLong() * stride + 17L, size.toLong()).toInt()
         }
 
+        private val STOP_WORDS = setOf(
+            "what", "which", "who", "whom", "whose", "where", "when", "why", "how", "is", "are", "was", "were",
+            "the", "a", "an", "of", "in", "on", "at", "to", "for", "by", "from", "with", "and", "or", "do",
+            "does", "did", "tell", "me", "about", "called", "known", "as", "name", "its", "it", "this", "that",
+        )
+
+        /** Splits a free-text query into search keywords: punctuation and question words dropped. */
+        fun keywords(query: String): List<String> =
+            query.lowercase().split(Regex("[\\s\\p{Punct}]+"))
+                .filter { it.length >= 2 && it !in STOP_WORDS }
+                .distinct().sortedByDescending { it.length }.take(5)
+
+        /** AND of keywords, each matching any of [columns]; null when the query has no keywords. */
+        fun keywordQuery(table: String, columns: List<String>, query: String, orderBy: String): androidx.sqlite.db.SimpleSQLiteQuery? {
+            val words = keywords(query)
+            if (words.isEmpty()) return null
+            val clause = words.joinToString(" AND ") { "(" + columns.joinToString(" OR ") { c -> "$c LIKE ?" } + ")" }
+            val args = words.flatMap { w -> List(columns.size) { "%$w%" } }
+            return androidx.sqlite.db.SimpleSQLiteQuery("SELECT * FROM $table WHERE $clause ORDER BY $orderBy LIMIT 50", args.toTypedArray())
+        }
+
         fun rotationIndex(date: LocalDate, size: Int): Int =
             Math.floorMod(date.toEpochDay() - ROTATION_START.toEpochDay(), size.toLong()).toInt()
     }
@@ -103,10 +124,19 @@ class ContentRepository(private val db: AppDatabase) {
     suspend fun getFact(id: String): FactEntity? = db.factDao().getById(id)
     suspend fun getFactsByIds(ids: List<String>): List<FactEntity> = db.factDao().getByIds(ids)
 
-    suspend fun searchFacts(query: String): List<FactEntity> = db.factDao().search(query)
+    /** Every keyword in [query] must appear (in any language column), so a natural question
+     *  like "What is the capital of Russia" finds "The capital of Russia is Moscow." */
+    suspend fun searchFacts(query: String): List<FactEntity> {
+        val sql = keywordQuery("facts", listOf("textEn", "textTa", "textTe", "textHi", "explanationEn"), query, "LENGTH(textEn)")
+            ?: return db.factDao().search(query)
+        return db.factDao().searchRaw(sql)
+    }
 
     suspend fun getQuestion(id: String): QuestionEntity? = db.questionDao().getById(id)
     suspend fun getQuestionsByIds(ids: List<String>): List<QuestionEntity> = db.questionDao().getByIds(ids)
+    suspend fun getQuestionRefsAvailableIn(language: Language): List<com.smartsip.dailygk.domain.quiz.QuestionRef> =
+        db.questionDao().getRefsAvailableIn(language.code)
+
     suspend fun getAllQuestionsAvailableIn(language: Language): List<QuestionEntity> =
         db.questionDao().getAllAvailableIn(language.code)
 
@@ -119,7 +149,14 @@ class ContentRepository(private val db: AppDatabase) {
     suspend fun getQuestionsOfDifficulty(difficulty: String, language: Language): List<QuestionEntity> =
         db.questionDao().getByDifficultyAvailableIn(difficulty, language.code)
 
-    suspend fun searchQuestions(query: String): List<QuestionEntity> = db.questionDao().search(query)
+    suspend fun searchQuestions(query: String): List<QuestionEntity> {
+        val sql = keywordQuery(
+            "questions",
+            listOf("questionEn", "questionTa", "questionTe", "questionHi", "optionAEn", "optionBEn", "optionCEn", "optionDEn", "explanationEn"),
+            query, "LENGTH(questionEn)",
+        ) ?: return db.questionDao().search(query)
+        return db.questionDao().searchRaw(sql)
+    }
 
     suspend fun translationCoverage(): TranslationCoverage {
         val total = db.questionDao().count()
