@@ -58,6 +58,7 @@ class AppSmokeTest {
                 val title = TestSupport.str(en, mode)
                 compose.onNode(androidx.compose.ui.test.hasScrollAction()).performScrollToNode(hasText(title))
                 compose.clickableText(title).performClick()
+                android.util.Log.w("AppSmokeTest", "quiz mode: $title")
                 finishQuiz()
                 compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
                 compose.waitForIdle()
@@ -78,7 +79,10 @@ class AppSmokeTest {
                 compose.clickableText(next).performClick(); compose.waitForIdle()
             }
         }
-        error("quiz did not reach the result screen. UI tree:\n" + compose.onRoot().printToString(maxDepth = 8).take(3000))
+        val roots = compose.onAllNodes(androidx.compose.ui.test.isRoot()).fetchSemanticsNodes().size
+        val tree = runCatching { compose.onRoot(useUnmergedTree = true).printToString(maxDepth = 12) }.getOrElse { it.toString() }
+        tree.chunked(3500).forEach { android.util.Log.w("AppSmokeTest", it) }
+        error("quiz did not reach the result screen ($roots roots). UI tree:\n" + tree.take(3000))
     }
 
     @Test fun rapidFireTimerPauseAndResume() {
