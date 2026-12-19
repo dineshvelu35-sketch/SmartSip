@@ -52,7 +52,6 @@ import com.smartsip.dailygk.data.model.ReadingSpeed
 import com.smartsip.dailygk.notifications.DailyReminderReceiver
 import com.smartsip.dailygk.notifications.DailyReminderScheduler
 import com.smartsip.dailygk.util.AppLinks
-import com.smartsip.dailygk.util.SiblingApps
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -63,7 +62,6 @@ fun SettingsScreen(
     container: AppContainer,
     onBack: () -> Unit,
     onPrivacyPolicy: () -> Unit,
-    onExploreMoreApps: () -> Unit,
 ) {
     val prefs = container.userPreferencesRepository
     val scope = rememberCoroutineScope()
@@ -229,10 +227,10 @@ fun SettingsScreen(
                     context.startActivity(Intent.createChooser(send, context.getString(R.string.settings_refer_a_friend)))
                 },
             )
-            // Hidden if no verified listing is configured (see util/SiblingApps.kt).
-            if (SiblingApps.isNotEmpty()) {
-                ListItem(headlineContent = { Text(stringResource(R.string.settings_explore_more_apps)) }, modifier = Modifier.clickable(onClick = onExploreMoreApps))
-            }
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.settings_explore_more_apps)) },
+                modifier = Modifier.clickable { AppLinks.openDeveloperPage(context) },
+            )
             ListItem(headlineContent = { Text(stringResource(R.string.privacy_policy_title)) }, modifier = Modifier.clickable(onClick = onPrivacyPolicy))
         }
     }

@@ -15,7 +15,7 @@ import java.io.File
 import java.io.FileOutputStream
 
 /**
- * Renders the "Share as Card" image for the quiz result screen (spec section 3) as a plain
+ * Renders the "Share as Card" image for the quiz result screen as a plain
  * [Canvas] drawing -- no Compose capture pipeline, no network, no bundled stock photography,
  * just the same brand colours and logo already shipped as app resources. Entirely offline:
  * the PNG is written to this app's own cache directory and handed to the share sheet as a

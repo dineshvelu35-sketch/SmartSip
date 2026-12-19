@@ -22,7 +22,7 @@ import androidx.compose.ui.unit.dp
 import com.smartsip.dailygk.R
 
 /**
- * Settings > Privacy Policy (spec section 10). Rewritten against what SmartSip actually does
+ * Settings > Privacy Policy. Rewritten against what SmartSip actually does
  * today, not a generic template: fully offline storage, the exact permissions declared in
  * AndroidManifest.xml, user-initiated backup/import via the system file picker, the native share
  * sheet for "Share as Text"/"Share as Card"/"Refer a Friend" (SmartSip hands off to whichever app

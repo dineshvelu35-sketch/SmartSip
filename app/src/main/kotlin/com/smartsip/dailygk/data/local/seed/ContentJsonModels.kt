@@ -3,12 +3,10 @@ package com.smartsip.dailygk.data.local.seed
 import kotlinx.serialization.Serializable
 
 /**
- * Mirrors of the bundled JSON content packs in src/main/assets/content/. These are the
- * "validated offline JSON content packs" the spec asks for (section 14, Content Expansion):
- * dropping a new file with the same shape into assets/content/ (or importing one at runtime
- * via Settings > Data management > Import content pack) adds content without touching code.
+ * Mirrors of the bundled JSON content packs in src/main/assets/content/. A new file of the same
+ * shape there (or one imported from Settings > Data management) adds content without code changes.
  *
- * Keep field names in sync with the Room entities in data.local.entity — mapping is a
+ * Keep field names in sync with the Room entities in data.local.entity - mapping is a
  * straight 1:1 `toEntity()` on purpose, see ContentMappers.kt.
  */
 

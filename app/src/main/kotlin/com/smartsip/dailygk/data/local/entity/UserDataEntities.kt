@@ -20,7 +20,7 @@ data class MistakeEntity(
     val mastered: Boolean = false,
 )
 
-/** Spaced-repetition schedule, stage indexes into [1, 3, 7, 15, 30] days (spec section 13). */
+/** Spaced-repetition schedule, stage indexes into [1, 3, 7, 15, 30] days. */
 @Entity(tableName = "revision_schedule")
 data class RevisionScheduleEntity(
     @PrimaryKey val questionId: String,
@@ -37,7 +37,7 @@ data class SearchHistoryEntity(
 
 @Entity(tableName = "notification_log")
 data class NotificationLogEntity(
-    /** ISO-8601 local date this notification was for — prevents duplicate daily sends. */
+    /** ISO-8601 local date this notification was for - prevents duplicate daily sends. */
     @PrimaryKey val date: String,
     val notifiedAtEpochMillis: Long,
 )

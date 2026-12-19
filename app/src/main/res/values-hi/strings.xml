@@ -301,7 +301,6 @@
     <string name="settings_refer_a_friend_desc">SmartSip खेलने के लिए दोस्तों को आमंत्रित करें</string>
     <string name="refer_a_friend_message">मैं हर दिन SmartSip के साथ अपना सामान्य ज्ञान बढ़ा रहा हूँ। आप भी आज़माएं! %1$s</string>
     <string name="settings_explore_more_apps">और ऐप्स देखें</string>
-    <string name="explore_more_apps_empty">यहाँ दिखाने के लिए अभी कोई और ऐप नहीं है। जल्द ही दोबारा देखें!</string>
     <string name="privacy_policy_intro">SmartSip पूरी तरह इसी डिवाइस पर काम करने के लिए बनाया गया है। व्यवहार में इसका क्या मतलब है, यह यहाँ बताया गया है:</string>
     <string name="privacy_policy_section_data_title">आपका डेटा इसी डिवाइस पर रहता है</string>
     <string name="privacy_policy_section_data_body">SmartSip का न कोई खाता है, न कोई सर्वर। आपकी क्विज़ हिस्ट्री, स्ट्रीक, XP, सहेजी गई चीज़ें और सेटिंग्स केवल आपके फ़ोन पर इस ऐप के स्थानीय डेटाबेस में संग्रहित होती हैं। कुछ भी अपलोड नहीं होता, और SmartSip में किसी तरह का एनालिटिक्स या ट्रैकिंग कोड नहीं है।</string>

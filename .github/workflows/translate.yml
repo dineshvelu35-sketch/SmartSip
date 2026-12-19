@@ -1,0 +1,120 @@
+name: Translate content
+
+# Manual only. Translates English-only dataset questions and facts with IndicTrans2 and pushes
+# the updated translation memory (content_src/translations/) to the 'translations-import'
+# branch. Run it again to continue where the last run stopped.
+on:
+  workflow_dispatch:
+    inputs:
+      langs:
+        description: "Languages (ta te hi)"
+        default: "ta te hi"
+      shards:
+        description: "Parallel jobs per language (1-6)"
+        default: "6"
+      minutes:
+        description: "Translation time per job, in minutes (max 320)"
+        default: "300"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: translate
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Bring in the memory from earlier runs
+        run: git checkout origin/translations-import -- content_src/translations 2>/dev/null || true
+      - name: Build content pack
+        run: python3 scripts/build_content.py > build.log || (tail -40 build.log; exit 1)
+      - name: List texts still to translate
+        run: for l in ${{ inputs.langs }}; do python3 scripts/translate_content.py extract $l pending_$l.json; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pending
+          path: pending_*.json
+          retention-days: 2
+      - id: plan
+        run: |
+          python3 - <<'EOF' >> "$GITHUB_OUTPUT"
+          import json
+          langs = "${{ inputs.langs }}".split()
+          n = max(1, min(6, int("${{ inputs.shards }}")))
+          print("matrix=" + json.dumps({"include": [{"lang": l, "shard": f"{i}/{n}", "part": f"{l}_{i}"} for l in langs for i in range(n)]}))
+          EOF
+
+  translate:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: pending
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: indictrans2-en-indic-dist-200M
+      - name: Install
+        run: |
+          pip install --quiet torch==2.4.1 --index-url https://download.pytorch.org/whl/cpu
+          pip install --quiet transformers==4.44.2 sentencepiece sacremoses IndicTransToolkit
+      - name: Translate
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          m=${{ inputs.minutes }}; [ "$m" -gt 320 ] && m=320
+          python3 scripts/translate_content.py translate ${{ matrix.lang }} pending_${{ matrix.lang }}.json \
+            part_${{ matrix.part }}.jsonl --shard ${{ matrix.shard }} --minutes $m
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: part_${{ matrix.part }}
+          path: part_${{ matrix.part }}.jsonl
+          if-no-files-found: ignore
+          retention-days: 2
+
+  merge:
+    needs: translate
+    if: always() && needs.translate.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Bring in the memory from earlier runs
+        run: |
+          git checkout origin/translations-import -- content_src/translations 2>/dev/null || true
+          git checkout -B translations-import
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: part_*
+          merge-multiple: true
+          path: parts
+      - name: Merge into the translation memory
+        run: |
+          for l in ${{ inputs.langs }}; do
+            ls parts/part_${l}_*.jsonl >/dev/null 2>&1 && python3 scripts/translate_content.py merge $l parts/part_${l}_*.jsonl
+          done
+      - name: Push to translations-import
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          git add content_src/translations
+          git commit -m "Translation memory update $(date -u +%Y-%m-%d)" || exit 0
+          git push -f origin translations-import

@@ -96,7 +96,7 @@ class MainActivity : ComponentActivity() {
                     LocalContext provides localized,
                     androidx.activity.compose.LocalActivityResultRegistryOwner provides this@MainActivity,
                     LocalConfiguration provides localized.resources.configuration,
-                    // User font-size setting scales text only (spec: adjustable font sizes).
+                    // User font-size setting scales text only.
                     LocalDensity provides Density(baseDensity.density, baseDensity.fontScale * state.fontScale.multiplier),
                 ) {
                     SmartSipTheme(themeMode = state.themeMode) {

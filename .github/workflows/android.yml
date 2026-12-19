@@ -3,7 +3,7 @@ name: Android CI
 on:
   push:
     branches: [ main ]
-    paths-ignore: [ '**.md', 'docs/**', 'LICENSE', '.gitignore', 'scripts/fetch_datasets.py', '.github/workflows/fetch-datasets.yml' ]
+    paths-ignore: [ '**.md', 'docs/**', 'LICENSE', '.gitignore', 'scripts/fetch_datasets.py', '.github/workflows/fetch-datasets.yml', '.github/workflows/translate.yml' ]
   pull_request:
     paths-ignore: [ '**.md', 'docs/**', 'LICENSE', '.gitignore', 'scripts/fetch_datasets.py', '.github/workflows/fetch-datasets.yml' ]
   workflow_dispatch:

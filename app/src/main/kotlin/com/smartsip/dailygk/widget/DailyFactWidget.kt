@@ -25,8 +25,8 @@ import com.smartsip.dailygk.MainActivity
 import com.smartsip.dailygk.R
 
 /**
- * Home-screen "Daily Fact" widget (spec section 9). Deliberately minimal (Glance, not a full
- * RemoteViews layout) — a static, no-network, no-image-loading text tile that always has
+ * Home-screen "Daily Fact" widget. Deliberately minimal (Glance, not a full
+ * RemoteViews layout) - a static, no-network, no-image-loading text tile that always has
  * something to show because it reads the same bundled/seeded content Room already has on disk.
  */
 class DailyFactWidget : GlanceAppWidget() {
@@ -64,7 +64,7 @@ class DailyFactWidget : GlanceAppWidget() {
     }
 }
 
-/** The actual AppWidgetProvider the manifest declares — Glance requires this thin receiver subclass. */
+/** The actual AppWidgetProvider the manifest declares - Glance requires this thin receiver subclass. */
 class DailyFactWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = DailyFactWidget()
 }

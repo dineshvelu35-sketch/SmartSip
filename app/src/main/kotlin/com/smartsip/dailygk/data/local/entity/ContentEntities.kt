@@ -4,9 +4,8 @@ import androidx.room.Entity
 import androidx.room.PrimaryKey
 
 /**
- * Schema note (see docs/ARCHITECTURE.md for the full rationale): rather than the
- * Category/CategoryTranslation, Fact/FactTranslation, Question/QuestionTranslation table
- * pairs sketched in the original spec, each content entity below carries its English text
+ * Schema note (see docs/ARCHITECTURE.md for the full rationale): rather than separate
+ * translation tables, each content entity below carries its English text
  * plus one column per other language directly ("wide table"). For bulk quiz/fact content
  * this is simpler to seed from JSON, simpler to query ("only rows where *_ta IS NOT NULL"
  * for a Tamil quiz pool), and removes a join from every read. It stores exactly the same

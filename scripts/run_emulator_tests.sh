@@ -9,6 +9,18 @@ adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 
 # Hard cap so a hung test still leaves time to collect and print logcat below.
 timeout 20m ./gradlew --no-daemon connectedDebugAndroidTest
 status=$?
+
+# Second pass: Android's own forced dark mode on, phone in dark mode. The Light theme must stay
+# light (ThemeInversionTest.lightThemeSurvivesForcedDark). The setting is read at app start,
+# which is why this is a separate run.
+adb shell setprop debug.hwui.force_dark true
+adb shell cmd uimode night yes
+timeout 8m ./gradlew --no-daemon connectedDebugAndroidTest \
+  -Pandroid.testInstrumentationRunnerArguments.class=com.smartsip.dailygk.ThemeInversionTest
+forced=$?
+adb shell setprop debug.hwui.force_dark false
+adb shell cmd uimode night no
+[ $status -eq 0 ] && status=$forced
 adb logcat -d -v time > build-artifacts/logcat.txt 2>&1
 grep -n "FATAL EXCEPTION" -A25 build-artifacts/logcat.txt > build-artifacts/crashes.txt 2>&1 || true
 adb pull /data/local/tmp/smartsip_screens build-artifacts/screenshots >/dev/null 2>&1 || true

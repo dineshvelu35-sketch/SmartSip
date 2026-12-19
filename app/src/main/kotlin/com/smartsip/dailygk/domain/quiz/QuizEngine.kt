@@ -5,7 +5,7 @@ import com.smartsip.dailygk.data.model.Language
 import kotlin.random.Random
 
 /**
- * Pure quiz-session logic shared by every quiz mode (spec section 7: 12 modes). Kept free of
+ * Pure quiz-session logic shared by every quiz mode. Kept free of
  * Room/Android/ViewModel dependencies so it is trivially unit-testable.
  */
 object QuizEngine {
@@ -26,7 +26,7 @@ object QuizEngine {
      * Resolves [question] into [language], falling back to English text only for the prompt/
      * explanation display label (never silently for the ANSWER OPTIONS, which must exist in the
      * selected language or the question should not have been included in the pool to begin with
-     * — see QuestionDao.getAllAvailableIn). Shuffles on-screen answer order using [random] and
+     * - see QuestionDao.getAllAvailableIn). Shuffles on-screen answer order using [random] and
      * remaps [QuestionEntity.correctOptionIndex] so the stored answer key never has to move.
      */
     fun render(question: QuestionEntity, language: Language, random: Random = Random.Default): RenderedQuestion {
@@ -98,7 +98,7 @@ object QuizEngine {
         return base + speedBonus
     }
 
-    /** Next spaced-repetition stage index into the [1, 3, 7, 15, 30]-day schedule (spec section 13). */
+    /** Next spaced-repetition stage index into the [1, 3, 7, 15, 30]-day schedule. */
     val REVISION_INTERVALS_DAYS = intArrayOf(1, 3, 7, 15, 30)
 
     fun nextRevisionStage(currentStageIndex: Int, wasCorrect: Boolean): Int = when {

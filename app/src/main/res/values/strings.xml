@@ -363,7 +363,6 @@
     <string name="settings_refer_a_friend_desc">Invite friends to play SmartSip</string>
     <string name="refer_a_friend_message">I\'ve been building my general knowledge every day with SmartSip. Try it! %1$s</string>
     <string name="settings_explore_more_apps">Explore More Apps</string>
-    <string name="explore_more_apps_empty">No other apps to show here yet. Check back soon!</string>
     <string name="privacy_policy_intro">SmartSip is built to work entirely on this device. Here is exactly what that means in practice:</string>
     <string name="privacy_policy_section_data_title">Your data stays on this device</string>
     <string name="privacy_policy_section_data_body">SmartSip has no account and no server. Your quiz history, streaks, XP, saved items and settings are stored only in this app\'s local database on your phone. Nothing is uploaded, and SmartSip has no analytics or tracking code of any kind.</string>

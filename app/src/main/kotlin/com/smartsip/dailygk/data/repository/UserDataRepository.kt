@@ -49,7 +49,7 @@ class UserDataRepository(private val db: AppDatabase) {
     fun observeUnmasteredMistakes() = db.mistakeDao().observeUnmastered()
     suspend fun countMasteredMistakes(): Int = db.mistakeDao().countMastered()
 
-    /** Advances (or resets) the spaced-repetition schedule per spec section 13 (1/3/7/15/30-day stages). */
+    /** Advances (or resets) the spaced-repetition schedule. */
     suspend fun rescheduleRevision(questionId: String, wasCorrect: Boolean) {
         val currentStage = 0 // caller supplies the prior stage via getDueToday/upcoming lookups in a fuller implementation
         val nextStage = QuizEngine.nextRevisionStage(currentStage, wasCorrect)

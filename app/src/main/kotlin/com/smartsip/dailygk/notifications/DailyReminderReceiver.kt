@@ -27,7 +27,7 @@ private const val NOTIFICATION_ID_DAILY = 2001
 
 /**
  * Fires once a day (scheduled by [DailyReminderScheduler]) to show today's GK fact as a
- * notification, then reschedules itself for the following day — AlarmManager one-shot alarms
+ * notification, then reschedules itself for the following day - AlarmManager one-shot alarms
  * do not repeat on their own. Uses [goAsync] because reading today's fact needs a (brief)
  * coroutine hop to Room, and a plain [BroadcastReceiver] is normally killed the instant
  * [onReceive] returns.

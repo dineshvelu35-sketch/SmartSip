@@ -6,7 +6,7 @@ import kotlinx.serialization.json.Json
  * Lightweight, on-device validation for a user-imported content pack (Settings > Data
  * management > Import content pack). This intentionally only catches structural problems
  * (bad JSON, wrong shape, an empty file, a question with an out-of-range correct answer
- * index) — it cannot judge factual accuracy or translation quality. The heavier
+ * index) - it cannot judge factual accuracy or translation quality. The heavier
  * duplicate/consistency checks over the *bundled* content live in scripts/validate_content.py
  * and run at build time, where there's a full picture of the whole content set to compare against.
  */

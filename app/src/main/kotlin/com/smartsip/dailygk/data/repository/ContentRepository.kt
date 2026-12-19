@@ -16,7 +16,7 @@ import java.time.format.DateTimeFormatter
 /**
  * Read-side facade over all bundled/imported GK content. Every method that returns
  * language-filtered content uses the DAOs' `*AvailableIn(lang)` queries, which return rows
- * where that language column is actually populated — this is the mechanism that keeps a
+ * where that language column is actually populated - this is the mechanism that keeps a
  * non-English quiz session from silently showing untranslated English text (see
  * [com.smartsip.dailygk.data.model.Language] KDoc for the rationale).
  */

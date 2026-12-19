@@ -8,9 +8,9 @@ import android.os.Build
 import java.util.Calendar
 
 /**
- * Schedules the daily 7 AM GK notification (spec section 6) using [AlarmManager]. Falls back to
+ * Schedules the daily 7 AM GK notification using [AlarmManager]. Falls back to
  * an inexact-but-still-daily alarm when exact-alarm permission isn't available (Android 12+ lets
- * the user revoke SCHEDULE_EXACT_ALARM at any time) — a notification arriving a few minutes late
+ * the user revoke SCHEDULE_EXACT_ALARM at any time) - a notification arriving a few minutes late
  * is far better than none at all.
  */
 object DailyReminderScheduler {

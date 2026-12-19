@@ -48,5 +48,4 @@ object Routes {
     const val WORD_OF_DAY = "word_of_day"
     const val MISTAKES = "mistakes"
     const val PRIVACY_POLICY = "privacy_policy"
-    const val EXPLORE_MORE_APPS = "explore_more_apps"
 }

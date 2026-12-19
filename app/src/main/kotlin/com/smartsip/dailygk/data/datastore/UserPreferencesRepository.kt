@@ -18,13 +18,8 @@ import kotlinx.coroutines.flow.map
 private val Context.dataStore by preferencesDataStore(name = "smartsip_prefs")
 
 /**
- * Single source of truth for every user-adjustable setting (spec section 17 "Settings").
- *
- * CRITICAL — theme independence: [themeMode] is read ONLY by [com.smartsip.dailygk.ui.theme.SmartSipTheme],
- * which is the one place `isSystemInDarkTheme()` may be called, and only when the stored mode is
- * [AppThemeMode.SYSTEM]. Nothing else in the app should ever call `isSystemInDarkTheme()` directly —
- * doing so would let the OS's dark-mode toggle silently override a user's explicit Light/Dark choice,
- * which is exactly the bug spec section 17 calls out and forbids.
+ * All user settings. Only SmartSipTheme reads [themeMode]; don't call isSystemInDarkTheme()
+ * anywhere else or the phone's dark mode will override an explicit Light/Dark choice.
  */
 class UserPreferencesRepository(private val context: Context) {
 
@@ -181,7 +176,7 @@ class UserPreferencesRepository(private val context: Context) {
         context.dataStore.edit { it[Keys.DAILY_REMINDER_ENABLED] = enabled }
     }
 
-    /** Defaults to 07:00 per spec section 6 ("daily 7 AM GK notification"). */
+    /** Defaults to 07:00. */
     val dailyReminderHour: Flow<Int> = context.dataStore.data.map { it[Keys.DAILY_REMINDER_HOUR] ?: 7 }
     val dailyReminderMinute: Flow<Int> = context.dataStore.data.map { it[Keys.DAILY_REMINDER_MINUTE] ?: 0 }
 

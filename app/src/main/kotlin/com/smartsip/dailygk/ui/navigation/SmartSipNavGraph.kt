@@ -41,7 +41,6 @@ import com.smartsip.dailygk.ui.screens.analytics.AnalyticsScreen
 import com.smartsip.dailygk.ui.screens.calendar.CalendarScreen
 import com.smartsip.dailygk.ui.screens.categorydetail.CategoryDetailScreen
 import com.smartsip.dailygk.ui.screens.explore.ExploreScreen
-import com.smartsip.dailygk.ui.screens.exploreapps.ExploreMoreAppsScreen
 import com.smartsip.dailygk.ui.screens.flashcards.FlashcardsScreen
 import com.smartsip.dailygk.ui.screens.home.HomeScreen
 import com.smartsip.dailygk.ui.screens.languageselect.LanguageSelectScreen
@@ -263,7 +262,6 @@ fun SmartSipNavGraph(container: AppContainer, startAtOnboarding: Boolean) {
                     container,
                     onBack = { navController.popBackStack() },
                     onPrivacyPolicy = { navController.navigate(Routes.PRIVACY_POLICY) },
-                    onExploreMoreApps = { navController.navigate(Routes.EXPLORE_MORE_APPS) },
                 )
             }
             composable(Routes.SEARCH) { SearchScreen(container, onBack = { navController.popBackStack() }) }
@@ -272,7 +270,6 @@ fun SmartSipNavGraph(container: AppContainer, startAtOnboarding: Boolean) {
             composable(Routes.WORD_OF_DAY) { WordOfDayScreen(container, onBack = { navController.popBackStack() }) }
             composable(Routes.MISTAKES) { MistakesScreen(container, onBack = { navController.popBackStack() }) }
             composable(Routes.PRIVACY_POLICY) { PrivacyPolicyScreen(onBack = { navController.popBackStack() }) }
-            composable(Routes.EXPLORE_MORE_APPS) { ExploreMoreAppsScreen(onBack = { navController.popBackStack() }) }
         }
     }
 

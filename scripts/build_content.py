@@ -36,9 +36,16 @@ DATASET_CHUNK = 5000
 
 # Loaded by path: `python3 -I` leaves the script's own folder off sys.path.
 import importlib.util as _ilu
-_spec = _ilu.spec_from_file_location("dataset_content", Path(__file__).resolve().parent / "dataset_content.py")
-dataset_content = _ilu.module_from_spec(_spec)
-_spec.loader.exec_module(dataset_content)
+
+
+def _load_sibling(name: str):
+    spec = _ilu.spec_from_file_location(name, Path(__file__).resolve().parent / f"{name}.py")
+    module = _ilu.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+dataset_content = _load_sibling("dataset_content")
 
 VALID_DIFFICULTIES = {"EASY", "MEDIUM", "HARD"}
 VALID_QUESTION_TYPES = {"STANDARD_MCQ", "TRUE_FALSE", "PICTURE_MCQ", "RAPID_FIRE"}
@@ -127,7 +134,9 @@ def main() -> int:
     # ---- 2a. Open dataset questions (see scripts/dataset_content.py) ----
     ds = SRC / "datasets"
     qasc_qs, qasc_facts = dataset_content.qasc_questions_and_facts(ds)
+    wd_facts, wd_questions, wd_stats = dataset_content.wikidata_content(ds, DAILY_DATASET_FACTS)
     dataset_q_lists = {
+        "Wikidata": wd_questions,
         "Open Trivia DB": dataset_content.opentdb_questions(ds),
         "OpenTriviaQA": dataset_content.opentriviaqa_questions(ds),
         "MMLU": dataset_content.mmlu_questions(ds),
@@ -135,6 +144,11 @@ def main() -> int:
         "QASC": qasc_qs,
         "AI4Bharat MILU": dataset_content.milu_questions(ds),
     }
+    # Machine translations of English-only items (scripts/translate_content.py).
+    translate_content = _load_sibling("translate_content")
+    memories = {lang: translate_content.load_memory(lang) for lang in ("ta", "te", "hi")}
+    translated = translate_content.apply([q for qs in dataset_q_lists.values() for q in qs], memories)
+    translated += translate_content.apply(wd_facts + qasc_facts, memories)
     for name, qs in dataset_q_lists.items():
         for q in qs:
             if q["id"] in seen_ids:
@@ -210,12 +224,13 @@ def main() -> int:
     for q in all_questions:
         w, ans = words(q["questionEn"]), correct_answer(q)
         group = "TF" if ans is None else ans
+        from_wd = q["id"].startswith("q_ds_wd_")
         threshold = 0.5 if ans is None else 0.3
         seen_peer, clash = set(), None
         for token in w:
             for pid, pw in index[(group, token)]:
-                if pid in seen_peer:
-                    continue
+                if pid in seen_peer or (from_wd and pid.startswith("q_ds_wd_")):
+                    continue  # template questions about different items only look alike
                 seen_peer.add(pid)
                 if len(w & pw) / max(1, len(w | pw)) >= threshold and frozenset((pid, q["id"])) not in distinct_fact_pairs:
                     clash = pid
@@ -240,9 +255,9 @@ def main() -> int:
 
     # Wikidata facts come from fixed templates, so exact-text duplicates are the only kind
     # possible (pairwise similarity over ~100k items would also be far too slow).
-    wd_facts, wd_stats = dataset_content.wikidata_facts(SRC / "datasets", DAILY_DATASET_FACTS)
     question_facts = dataset_content.facts_from_questions(all_questions)
     learnclash = dataset_content.learnclash_facts(ds)
+    translated += translate_content.apply(learnclash, memories)
     fact_sources = {"Wikidata": wd_facts, "QASC science facts": qasc_facts, "LearnClash": learnclash,
                     "From quiz questions": question_facts}
     seen_text = {norm(f["textEn"]) for f in all_facts}
@@ -254,6 +269,8 @@ def main() -> int:
         seen_text.add(key)
         seen_ids.add(f["id"])
         dataset_facts.append(f)
+    print(f"Machine translations applied: {translated} item-languages "
+          f"(memory sizes: {', '.join(f'{k} {len(v)}' for k, v in memories.items())})")
     if dropped:
         print(f"NOTE: dropped {len(dropped)} duplicate items (exact or same fact)")
 

@@ -65,12 +65,10 @@ class SettingsRegressionTest {
         click(R.string.settings_clear_search_history)
         click(R.string.settings_reset_progress)
         compose.clickableText(TestSupport.str(en, R.string.common_cancel)).performClick()
-        // Refer a Friend opens Android's share sheet, an out-of-process screen this in-process
-        // Compose test can't drive, so it is not clicked. Explore More Apps opens our own list.
-        click(R.string.settings_explore_more_apps)
-        compose.waitForText("Hanuman Chalisa Big Text")
-        back()
-        compose.waitForText(TestSupport.str(en, R.string.settings_section_general))
+        // Refer a Friend and Explore More Apps both leave the app (share sheet, Play Store),
+        // which an in-process Compose test can't follow, so only check they are there.
+        compose.clickableText(TestSupport.str(en, R.string.settings_refer_a_friend)).performScrollTo()
+        compose.clickableText(TestSupport.str(en, R.string.settings_explore_more_apps)).performScrollTo()
         click(R.string.privacy_policy_title)
         compose.waitForText(TestSupport.str(en, R.string.privacy_policy_intro))
     }

@@ -7,7 +7,7 @@ import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
 
-/** Optional quiz feedback (spec: sound effects + vibration). Both are best-effort and never throw. */
+/** Optional quiz feedback. Both are best-effort and never throw. */
 object Feedback {
     fun answer(context: Context, correct: Boolean, sound: Boolean, haptics: Boolean) {
         if (sound) runCatching {

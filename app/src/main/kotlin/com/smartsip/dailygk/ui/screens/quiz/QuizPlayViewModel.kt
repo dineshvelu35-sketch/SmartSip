@@ -228,7 +228,7 @@ class QuizPlayViewModel(
                 if (!container.progressRepository.hasAlreadyAwardedForContent(GamificationEngine.REASON_CORRECT_ANSWER, key)) {
                     container.progressRepository.awardXp(GamificationEngine.XP_PER_CORRECT_ANSWER, GamificationEngine.REASON_CORRECT_ANSWER, key)
                     // Tracked so the Result screen and "Share as Card" can show real XP earned
-                    // this session (spec section 3) instead of nothing -- quiz_result_xp_earned
+                    // this session instead of nothing -- quiz_result_xp_earned
                     // was defined but never actually wired up before this fix.
                     _uiState.value = _uiState.value.copy(xpEarnedThisSession = _uiState.value.xpEarnedThisSession + GamificationEngine.XP_PER_CORRECT_ANSWER)
                 }
@@ -330,7 +330,7 @@ class QuizPlayViewModel(
             // real total -- never a guess, never silently omitted.
             var bonusXp = 0
 
-            // Completion rewards follow the spec table and fire once per day/week, never on replay.
+            // Completion rewards and fire once per day/week, never on replay.
             when (mode) {
                 "DAILY", "HOME_DAILY" -> if (!progress.hasAlreadyAwardedToday(GamificationEngine.REASON_QUIZ_COMPLETION)) {
                     progress.awardXp(GamificationEngine.XP_QUIZ_COMPLETION_BONUS, GamificationEngine.REASON_QUIZ_COMPLETION, state.attemptId.toString())

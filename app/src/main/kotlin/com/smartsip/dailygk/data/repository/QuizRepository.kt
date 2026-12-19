@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
-/** Quiz attempt history and analytics aggregates (spec sections 7 & 11). */
+/** Quiz attempt history and analytics aggregates. */
 class QuizRepository(private val db: AppDatabase) {
 
     suspend fun startAttempt(

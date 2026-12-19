@@ -10,9 +10,8 @@ import kotlinx.coroutines.flow.StateFlow
 import java.util.Locale
 
 /**
- * Thin wrapper around Android's on-device [TextToSpeech] engine (spec section 9: "Audio / Text-
- * to-Speech support"). 100% on-device, no network calls, matching the app's fully-offline
- * guarantee. Tamil/Telugu/Hindi voice availability varies by device/OEM TTS engine — when a
+ * Thin wrapper around Android's on-device [TextToSpeech] engine. On-device, no network calls, matching the app's fully-offline
+ * guarantee. Tamil/Telugu/Hindi voice availability varies by device/OEM TTS engine - when a
  * language isn't installed, [SpeechState.languageUnsupported] is surfaced so the UI can offer to
  * open the system "Install voice data" settings instead of silently doing nothing.
  */

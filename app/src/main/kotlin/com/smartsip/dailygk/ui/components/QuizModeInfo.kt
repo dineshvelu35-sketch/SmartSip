@@ -49,7 +49,7 @@ fun quizModeTitleRes(mode: String): Int? =
     if (mode == "HOME_DAILY") R.string.home_daily_quiz_cta else QuizModes.firstOrNull { it.mode == mode }?.titleRes
 
 /** Maps a stored difficulty value (EASY/MEDIUM/HARD, or null for Mixed) to its display string --
- *  Beginner/Intermediate/Advanced (spec section 5). The internal EASY/MEDIUM/HARD identifiers are
+ *  Beginner/Intermediate/Advanced. The internal EASY/MEDIUM/HARD identifiers are
  *  unchanged on purpose (stored in Room / DataStore for existing users); only the user-facing
  *  label was renamed, here and in DifficultySelectScreen. */
 fun difficultyLabelRes(difficulty: String?): Int? = when (difficulty) {

@@ -7,7 +7,7 @@ package com.smartsip.dailygk.data.model
  * IMPORTANT: translation coverage is NOT uniform. English is complete. Tamil/Telugu/Hindi
  * content is machine-assisted and marked per-item with [com.smartsip.dailygk.data.model.TranslationStatus].
  * Repositories must never silently fall back to English text inside a non-English quiz
- * session (spec: "do not leave untranslated English content in regional language screens") -
+ * session -
  * instead they filter the question/fact pool down to what is actually translated for the
  * selected language.
  */

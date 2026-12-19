@@ -217,6 +217,74 @@ QUERY_TEMPLATES = {"element_discovery": None, "book_author": None,
                    "river_length": "river_length", "building_height": "building_height"}
 
 
+# Quiz questions from the same rows, one per fact: (column asked for, kind, question per language).
+# kind: "entity" takes distractors from the other items' labels, "year" from nearby years,
+# "value" (symbols, formulas, codes) from the other items' values. Number-valued templates
+# (lengths, heights, areas) are left as facts only: close numbers make poor options. Birthplaces
+# are facts only too: a bare town name ("Milan" for Thomas Edison) reads as wrong without its country.
+_IN_STATE = {"en": "In which state or union territory is {x}?", "ta": "{x} எந்த மாநிலம் / ஒன்றியப் பகுதியில் உள்ளது?",
+             "te": "{x} ఏ రాష్ట్రం / కేంద్రపాలిత ప్రాంతంలో ఉంది?", "hi": "{x} किस राज्य / केंद्रशासित प्रदेश में है?"}
+_IN_COUNTRY = {"en": "In which country is {x}?", "ta": "{x} எந்த நாட்டில் உள்ளது?",
+               "te": "{x} ఏ దేశంలో ఉంది?", "hi": "{x} किस देश में है?"}
+Q = {
+    "country_capital": ("capital", "entity", {"en": "What is the capital of {x}?", "ta": "{x} நாட்டின் தலைநகரம் எது?",
+                                              "te": "{x} దేశ రాజధాని ఏది?", "hi": "{x} की राजधानी क्या है?"}),
+    "country_currency": ("currency", "entity", {"en": "Which currency is used in {x}?", "ta": "{x} நாட்டின் நாணயம் எது?",
+                                                "te": "{x} దేశ కరెన్సీ ఏది?", "hi": "{x} की मुद्रा क्या है?"}),
+    "country_continent": ("continent", "entity", {"en": "On which continent is {x}?", "ta": "{x} எந்தக் கண்டத்தில் உள்ளது?",
+                                                  "te": "{x} ఏ ఖండంలో ఉంది?", "hi": "{x} किस महाद्वीप में है?"}),
+    "country_calling_code": ("code", "value", {"en": "What is the international calling code of {x}?",
+                                               "ta": "{x} நாட்டின் சர்வதேசத் தொலைபேசி அழைப்புக் குறியீடு எது?",
+                                               "te": "{x} దేశ అంతర్జాతీయ కాలింగ్ కోడ్ ఏది?", "hi": "{x} का अंतरराष्ट्रीय कॉलिंग कोड क्या है?"}),
+    "country_highest_point": ("peak", "entity", {"en": "What is the highest point in {x}?", "ta": "{x} நாட்டின் மிக உயர்ந்த இடம் எது?",
+                                                 "te": "{x} దేశంలో ఎత్తైన ప్రదేశం ఏది?", "hi": "{x} का सबसे ऊँचा स्थान कौन-सा है?"}),
+    "indian_state_capital": ("capital", "entity", {"en": "What is the capital of {x}?", "ta": "{x} தலைநகரம் எது?",
+                                                   "te": "{x} రాజధాని ఏది?", "hi": "{x} की राजधानी क्या है?"}),
+    "india_district_state": ("state", "entity", _IN_STATE),
+    "india_national_park": ("state", "entity", _IN_STATE),
+    "india_city_state": ("state", "entity", _IN_STATE),
+    "city_country": ("country", "entity", {"en": "In which country is the city of {x}?", "ta": "{x} நகரம் எந்த நாட்டில் உள்ளது?",
+                                           "te": "{x} నగరం ఏ దేశంలో ఉంది?", "hi": "{x} शहर किस देश में है?"}),
+    "river_mouth": ("mouth", "entity", {"en": "Into which body of water does the {x} flow?", "ta": "{x} எங்கு கலக்கிறது?",
+                                        "te": "{x} ఎక్కడ కలుస్తుంది?", "hi": "{x} किसमें जाकर मिलती है?"}),
+    "lake_country": ("country", "entity", _IN_COUNTRY),
+    "element_symbol": ("symbol", "value", {"en": "What is the chemical symbol of {x}?", "ta": "{x} தனிமத்தின் வேதிக் குறியீடு எது?",
+                                           "te": "{x} మూలకం రసాయన సంకేతం ఏది?", "hi": "{x} का रासायनिक प्रतीक क्या है?"}),
+    "element_discovery_by": ("by", "entity", {"en": "Who discovered {x}?", "ta": "{x} தனிமத்தைக் கண்டுபிடித்தவர் யார்?",
+                                              "te": "{x} మూలకాన్ని ఎవరు కనుగొన్నారు?", "hi": "{x} की खोज किसने की?"}),
+    "element_discovery": ("year", "year", {"en": "In which year was {x} discovered?", "ta": "{x} தனிமம் எந்த ஆண்டு கண்டுபிடிக்கப்பட்டது?",
+                                           "te": "{x} మూలకాన్ని ఏ సంవత్సరంలో కనుగొన్నారు?", "hi": "{x} की खोज किस वर्ष हुई थी?"}),
+    "compound_formula": ("formula", "value", {"en": "What is the chemical formula of {x}?", "ta": "{x} சேர்மத்தின் வேதி வாய்பாடு எது?",
+                                              "te": "{x} రసాయన ఫార్ములా ఏది?", "hi": "{x} का रासायनिक सूत्र क्या है?"}),
+    "nobel_laureate": ("prize", "entity", {"en": "Which prize did {x} receive in {year}?", "ta": "{x} {year}ஆம் ஆண்டு பெற்ற பரிசு எது?",
+                                           "te": "{x} {year}లో అందుకున్న బహుమతి ఏది?", "hi": "{x} को {year} में कौन-सा पुरस्कार मिला?"}),
+    "book_author_year": ("author", "entity", {"en": "Who wrote '{x}'?", "ta": "'{x}' நூலை எழுதியவர் யார்?",
+                                              "te": "'{x}' రచయిత ఎవరు?", "hi": "'{x}' के लेखक कौन हैं?"}),
+    "book_author": ("author", "entity", {"en": "Who wrote '{x}'?", "ta": "'{x}' நூலை எழுதியவர் யார்?",
+                                         "te": "'{x}' రచయిత ఎవరు?", "hi": "'{x}' के लेखक कौन हैं?"}),
+    "painting_artist": ("artist", "entity", {"en": "Who painted '{x}'?", "ta": "'{x}' ஓவியத்தை வரைந்தவர் யார்?",
+                                             "te": "'{x}' చిత్రాన్ని గీసినది ఎవరు?", "hi": "'{x}' चित्र किसने बनाया?"}),
+    "unesco_site": ("country", "entity", {"en": "In which country is the UNESCO World Heritage Site {x}?",
+                                          "ta": "யுனெஸ்கோ உலகப் பாரம்பரியச் சின்னமான {x} எந்த நாட்டில் உள்ளது?",
+                                          "te": "యునెస్కో ప్రపంచ వారసత్వ ప్రదేశం {x} ఏ దేశంలో ఉంది?",
+                                          "hi": "यूनेस्को विश्व धरोहर स्थल {x} किस देश में है?"}),
+    "spacecraft_launch": ("year", "year", {"en": "In which year was the spacecraft {x} launched?",
+                                           "ta": "{x} விண்கலம் எந்த ஆண்டு ஏவப்பட்டது?",
+                                           "te": "{x} అంతరిక్ష నౌకను ఏ సంవత్సరంలో ప్రయోగించారు?",
+                                           "hi": "{x} अंतरिक्ष यान किस वर्ष प्रक्षेपित किया गया?"}),
+    "species_status": ("status", "entity", {"en": "How does the IUCN Red List classify {x}?",
+                                            "ta": "IUCN செம்பட்டியலில் {x} எந்த நிலையில் உள்ளது?",
+                                            "te": "IUCN రెడ్ లిస్ట్‌లో {x} స్థితి ఏమిటి?", "hi": "IUCN रेड लिस्ट में {x} की स्थिति क्या है?"}),
+    "olympic_host": ("city", "entity", {"en": "Which city hosted the {x}?", "ta": "{x} நடைபெற்ற நகரம் எது?",
+                                        "te": "{x} జరిగిన నగరం ఏది?", "hi": "{x} किस शहर में आयोजित हुए थे?"}),
+    "university_founded": ("country", "entity", _IN_COUNTRY),
+    "battle_year": ("year", "year", {"en": "In which year was the {x} fought?", "ta": "{x} எந்த ஆண்டு நடைபெற்றது?",
+                                     "te": "{x} ఏ సంవత్సరంలో జరిగింది?", "hi": "{x} किस वर्ष की घटना है?"}),
+    "company_founded": ("country", "entity", {"en": "Which country is the company {x} from?", "ta": "{x} நிறுவனம் எந்த நாட்டைச் சேர்ந்தது?",
+                                              "te": "{x} సంస్థ ఏ దేశానికి చెందినది?", "hi": "{x} कंपनी किस देश की है?"}),
+}
+
+
 def _prepare(query: str, row: dict) -> tuple[str, dict] | None:
     """Turns one query row into (template name, values), or None to skip it."""
     r = dict(row)
@@ -257,17 +325,18 @@ def _prepare(query: str, row: dict) -> tuple[str, dict] | None:
     return QUERY_TEMPLATES.get(query) or query, r
 
 
-def wikidata_facts(datasets: Path, daily_count: int) -> tuple[list[dict], dict]:
+def wikidata_content(datasets: Path, daily_count: int) -> tuple[list[dict], list[dict], dict]:
+    """Facts and quiz questions from the Wikidata download: (facts, questions, facts per template)."""
     raw = _load(datasets / "wikidata.json.gz")
     if not raw:
-        return [], {}
+        return [], [], {}
     labels = raw["labels"]
 
     def label(eid: str, lang: str):
         return labels.get(eid, {}).get(lang)
 
     # Group each query's rows by item, keep only single-valued columns.
-    facts, stats = [], defaultdict(int)
+    facts, stats, quiz_rows = [], defaultdict(int), []
     for query, rows in raw["tables"].items():
         by_item = defaultdict(list)
         for row in rows:
@@ -291,7 +360,7 @@ def wikidata_facts(datasets: Path, daily_count: int) -> tuple[list[dict], dict]:
             sl = max(int(g.get("sl", 0)) for g in group)
             if sl < MIN_SITELINKS.get(tname, 0):
                 continue
-            texts = {}
+            texts, asked = {}, {}
             for lang, fmt in sentences.items():
                 names = {"x": label(item, lang)}
                 if tname in COUNTRY_TEMPLATES and lang == "en" and names["x"] and names["x"].startswith(THE_PREFIXES):
@@ -313,6 +382,7 @@ def wikidata_facts(datasets: Path, daily_count: int) -> tuple[list[dict], dict]:
                 if any(n is None or n.startswith("Q") and n[1:].isdigit() for n in names.values()):
                     continue
                 texts[lang] = _cap(fmt.format(**names))
+                asked[lang] = names
             if "en" not in texts:
                 continue
             if tname in ("unesco_site", "university_founded") and values.get("country") == INDIA:
@@ -325,6 +395,11 @@ def wikidata_facts(datasets: Path, daily_count: int) -> tuple[list[dict], dict]:
                 "textTa": texts.get("ta"), "textTe": texts.get("te"), "textHi": texts.get("hi"),
                 "_sl": sl, "_template": tname,
             })
+            if tname in Q and _askable(tname, asked["en"], values):
+                col, kind, _ = Q[tname]
+                v = values[col]
+                answers = {lang: (_option_label(names[col]) if kind == "entity" else v) for lang, names in asked.items()}
+                quiz_rows.append((facts[-1], asked, answers, v))
             stats[tname] += 1
 
     # Did You Know: the most notable facts that exist in all four languages, taken round-robin
@@ -348,9 +423,79 @@ def wikidata_facts(datasets: Path, daily_count: int) -> tuple[list[dict], dict]:
     # Daily facts first, in round-robin order, so they follow the curated facts in the rotation.
     rank = {f["id"]: n for n, f in enumerate(chosen)}
     facts.sort(key=lambda f: (0, rank[f["id"]]) if f["id"] in rank else (1, f["id"]))
+    questions = _wikidata_questions(quiz_rows)
     for f in facts:
         f.pop("_sl"), f.pop("_template")
-    return facts, dict(stats)
+    return facts, questions, dict(stats)
+
+
+_COMPOUND = re.compile(r"([A-Z][a-z]?[0-9₀-₉()]*){2,}")
+
+
+def _askable(tname: str, names_en: dict, values: dict) -> bool:
+    if tname == "species_status":
+        return names_en["x"].startswith("the ")  # common names only; "Feijoa sellowiana" is a guess
+    if tname == "compound_formula":
+        return bool(_COMPOUND.fullmatch(values["formula"]))  # not bare elements like "Rh"
+    return True
+
+
+def _option_label(name: str) -> str:
+    # Fact sentences add "the" before some country and river names; options don't need it.
+    return name[4:] if name.startswith("the ") else name
+
+
+def _wikidata_questions(rows: list) -> list[dict]:
+    """One four-option question per fact that has a question template. A language is included
+    only when the question, all four options and the explanation exist in it."""
+    by_template = defaultdict(list)
+    for row in rows:
+        by_template[row[0]["_template"]].append(row)
+    out = []
+    for tname, group in by_template.items():
+        col, kind, formats = Q[tname]
+        # Distinct answers in this template, each with its labels per language.
+        pool = {}
+        for _, _, answers, v in group:
+            pool.setdefault(v, answers)
+        years = sorted({int(v) for v in pool}) if kind == "year" else []
+        for fact, asked, answers, v in group:
+            rnd = random.Random(fact["id"])
+            if kind == "year":
+                y = int(v)
+                near = [c for c in years if 3 <= abs(c - y) <= 60] or [c for c in years if c != y]
+                if len(near) < 3:
+                    continue
+                picks = [{lang: str(c) for lang in answers} for c in rnd.sample(near, 3)]
+            else:
+                others = [k for k in pool if k != v and _norm(pool[k].get("en", "")) != _norm(answers["en"])]
+                if len(others) < 3:
+                    continue
+                rnd.shuffle(others)
+                # Prefer distractors that exist in every language the question has.
+                full = [k for k in others if all(pool[k].get(lang) for lang in answers)]
+                chosen = (full if len(full) >= 3 else others)[:3]
+                picks = [pool[k] for k in chosen]
+            q = _mcq("wd", fact["categoryId"], fact["difficulty"], formats["en"].format(**asked["en"]),
+                     [answers["en"]] + [p["en"] for p in picks], answers["en"], WD_SOURCE, explanation=fact["textEn"])
+            if not q:
+                continue
+            order = [q[f"option{L}En"] for L in "ABCD"]
+            en_opts = [answers["en"]] + [p["en"] for p in picks]
+            for lang in ("ta", "te", "hi"):
+                L = lang.capitalize()
+                if lang not in asked or not fact.get(f"text{L}"):
+                    continue
+                localized = dict(zip(en_opts, [answers[lang]] + [p.get(lang) for p in picks]))
+                opts = [localized[o] for o in order]
+                if not all(opts) or len({o.strip().lower() for o in opts}) != 4:
+                    continue
+                q[f"question{L}"] = _cap(formats[lang].format(**asked[lang]))
+                for letter, o in zip("ABCD", opts):
+                    q[f"option{letter}{L}"] = o
+                q[f"explanation{L}"] = fact[f"text{L}"]
+            out.append(q)
+    return out
 
 
 # ------------------------------------------------------------------ question datasets
@@ -469,7 +614,19 @@ MMLU_SUBJECTS = {
     "miscellaneous": ("mixed_gk", "MEDIUM"), "nutrition": ("human_body", "MEDIUM"),
     "high_school_macroeconomics": ("economics", "MEDIUM"), "high_school_microeconomics": ("economics", "MEDIUM"),
     "electrical_engineering": ("physics", "HARD"),
+    # Advanced-only subjects: university and professional level.
+    "high_school_psychology": ("mixed_gk", "HARD"), "professional_psychology": ("mixed_gk", "HARD"),
+    "sociology": ("mixed_gk", "HARD"), "philosophy": ("mixed_gk", "HARD"), "logical_fallacies": ("mixed_gk", "HARD"),
+    "formal_logic": ("mixed_gk", "HARD"), "jurisprudence": ("mixed_gk", "HARD"), "international_law": ("world_gk", "HARD"),
+    "high_school_government_and_politics": ("world_gk", "HARD"), "us_foreign_policy": ("world_history", "HARD"),
+    "clinical_knowledge": ("human_body", "HARD"), "college_medicine": ("human_body", "HARD"), "human_aging": ("human_body", "HARD"),
+    "marketing": ("economics", "HARD"), "management": ("economics", "HARD"), "business_ethics": ("economics", "HARD"),
+    "professional_accounting": ("economics", "HARD"), "public_relations": ("economics", "HARD"), "econometrics": ("economics", "HARD"),
+    "high_school_mathematics": ("mixed_gk", "HARD"), "college_mathematics": ("mixed_gk", "HARD"),
+    "high_school_statistics": ("mixed_gk", "HARD"), "abstract_algebra": ("mixed_gk", "HARD"),
 }
+# Formulas written in LaTeX don't render in plain text.
+LATEX = re.compile(r"\\[a-z]+|\$")
 
 
 def mmlu_questions(datasets: Path) -> list[dict]:
@@ -479,6 +636,8 @@ def mmlu_questions(datasets: Path) -> list[dict]:
         m = MMLU_SUBJECTS.get(r.get("subject"))
         ch = r.get("choices") or []
         if not m or len(ch) != 4 or not isinstance(r.get("answer"), int):
+            continue
+        if LATEX.search(r["question"]) or any(LATEX.search(str(c)) for c in ch):
             continue
         q = _mcq("mmlu", m[0], m[1], r["question"], [str(c) for c in ch], str(ch[r["answer"]]), MMLU_SOURCE)
         if q:
@@ -601,6 +760,8 @@ def facts_from_questions(questions: list[dict]) -> list[dict]:
             continue
         if "| native:" in (q.get("sourceReference") or ""):
             continue  # single-language MILU items have no English text to show
+        if q["id"].startswith("q_ds_wd_"):
+            continue  # made from a Wikidata fact, which is already in the pack
         fact = {"id": "fact_q_" + q["id"][2:], "categoryId": q["categoryId"], "isDailyFact": False,
                 "difficulty": q.get("difficulty", "MEDIUM"), "sourceReference": q.get("sourceReference")}
         for lang in ("En", "Ta", "Te", "Hi"):

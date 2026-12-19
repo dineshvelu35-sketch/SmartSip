@@ -12,7 +12,7 @@ import org.json.JSONObject
 class InvalidBackupException(message: String) : Exception(message)
 
 /**
- * Offline backup/restore of user progress (spec section 14). Only USER tables are ever read or
+ * Offline backup/restore of user progress. Only USER tables are ever read or
  * written - bundled content tables are never touched - and a restore is validated completely
  * (format marker, version, table whitelist, column whitelist) BEFORE the first row is deleted,
  * then applied in a single transaction so a malformed file cannot half-corrupt the database.

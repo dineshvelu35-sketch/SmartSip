@@ -32,7 +32,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 /**
  * Category/content icon names are stored as plain strings in JSON/Room (see
  * [com.smartsip.dailygk.data.local.entity.CategoryEntity.iconName]) rather than resource ids, so
- * a content pack imported at runtime (spec section 14's expansion feature) can reference any
+ * a content pack imported at runtime can reference any
  * icon this map knows about without recompiling the app. An unmapped/unknown name falls back to
  * a generic [Icons.Filled.Category] glyph rather than crashing.
  */

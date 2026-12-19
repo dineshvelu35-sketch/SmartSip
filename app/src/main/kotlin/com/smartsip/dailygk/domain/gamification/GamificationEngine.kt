@@ -1,12 +1,12 @@
 package com.smartsip.dailygk.domain.gamification
 
 /**
- * Pure, side-effect-free gamification rules (spec section 10): the XP table, the 7 named
+ * Pure, side-effect-free gamification rules: the XP table, the 7 named
  * levels, and the unlock conditions for all 15 named achievement badges. Kept free of Room/
  * Android dependencies so it is trivially unit-testable (see app/src/test).
  *
  * Achievement ids below are stable strings that double as the suffix of the matching
- * `achievement_<id>_name` / `achievement_<id>_desc` string resources in strings.xml — the two
+ * `achievement_<id>_name` / `achievement_<id>_desc` string resources in strings.xml - the two
  * must be kept in sync by hand since there is no codegen linking them.
  */
 object GamificationEngine {
@@ -28,7 +28,7 @@ object GamificationEngine {
     const val REASON_PERFECT_SCORE = "perfect_score"
     const val REASON_ACHIEVEMENT_UNLOCK = "achievement_unlock"
 
-    // ---- Levels (spec section 10: 7 named levels) -----------------------------------------
+    // ---- Levels -----------------------------------------
     /** XP required to REACH levels 1..7. Level 1 starts at 0 XP. */
     private val LEVEL_THRESHOLDS = intArrayOf(0, 100, 300, 600, 1000, 2000, 4000)
     const val MAX_LEVEL = 7
@@ -61,7 +61,7 @@ object GamificationEngine {
         val isMaxLevel: Boolean,
     )
 
-    // ---- Achievements (spec section 10: 15 named badges) ----------------------------------
+    // ---- Achievements ----------------------------------
     const val ACH_FIRST_SIP = "first_sip"
     const val ACH_EARLY_BIRD = "early_bird"
     const val ACH_QUIZ_STARTER = "quiz_starter"

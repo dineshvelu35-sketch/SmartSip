@@ -2,7 +2,7 @@ package com.smartsip.dailygk.ui.components
 
 import com.smartsip.dailygk.R
 
-/** Maps a gamification level number (1..7) to its named string resource (spec section 10). */
+/** Maps a gamification level number (1..7) to its named string resource. */
 fun levelNameRes(level: Int): Int = when (level.coerceIn(1, 7)) {
     1 -> R.string.level_1_name
     2 -> R.string.level_2_name

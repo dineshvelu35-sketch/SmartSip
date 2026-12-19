@@ -13,14 +13,14 @@ import java.io.IOException
  * Populates Room from the bundled JSON content packs under assets/content the first time the app runs
  * (or after a version bump), and exposes [importPack] so Settings > Data management >
  * "Import content pack" can add validated JSON packs at runtime without wiping existing
- * user progress — this is the "Content Expansion" feature from spec section 14.
+ * user progress - this is the content-pack update path.
  *
  * Why seed-on-first-run instead of Room's `createFromAsset(dbFile)`: that API ties the
  * prepackaged .db file to Room's internal schema identity hash, which is brittle across
  * Room/Kotlin/AGP version bumps and awkward to produce without a device/emulator to export
  * from. Seeding plain JSON into Room on first launch is the officially-suggested fallback,
  * keeps the content human-reviewable/diffable in git, and is exactly what [importPack]
- * already needs to do at runtime anyway — one code path instead of two.
+ * already needs to do at runtime anyway - one code path instead of two.
  */
 class DatabaseSeeder(private val context: Context, private val db: AppDatabase) {
 

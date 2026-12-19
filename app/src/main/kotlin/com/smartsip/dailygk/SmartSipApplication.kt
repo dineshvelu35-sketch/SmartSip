@@ -26,7 +26,7 @@ class SmartSipApplication : Application() {
             container.databaseSeeder.seedIfNeeded()
 
             // (Re)schedule the daily 7 AM reminder so a fresh install, or a reinstall that wiped
-            // the alarm, always ends up with one pending — idempotent, cheap, and safe to repeat.
+            // the alarm, always ends up with one pending - idempotent, cheap, and safe to repeat.
             val enabled = container.userPreferencesRepository.dailyReminderEnabled.first()
             if (enabled) {
                 val hour = container.userPreferencesRepository.dailyReminderHour.first()

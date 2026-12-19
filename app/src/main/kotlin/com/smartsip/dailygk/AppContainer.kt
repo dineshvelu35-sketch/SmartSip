@@ -12,7 +12,7 @@ import com.smartsip.dailygk.domain.tts.TtsHelper
 
 /**
  * Hand-rolled dependency container (no Hilt/Dagger/Koin dependency was introduced, keeping the
- * dependency surface — and therefore the offline/no-network guarantee's audit surface — minimal).
+ * dependency surface - and therefore the offline/no-network guarantee's audit surface - minimal).
  * Everything is a cheap lazy singleton scoped to the process lifetime via [SmartSipApplication].
  */
 class AppContainer(context: Context) {
