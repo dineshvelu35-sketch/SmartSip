@@ -6,6 +6,7 @@ import org.junit.rules.RuleChain
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onRoot
@@ -74,9 +75,10 @@ class AppSmokeTest {
             Thread.sleep(150)
             if (compose.onAllNodes(androidx.compose.ui.test.hasText(done)).fetchSemanticsNodes().isNotEmpty()) return
             val opts = compose.onAllNodesWithTag("answer_option").fetchSemanticsNodes()
-            if (opts.isNotEmpty()) { compose.onAllNodesWithTag("answer_option")[0].performClick(); compose.waitForIdle() }
+            // Long questions push the options and Next below the fold: scroll to them first.
+            if (opts.isNotEmpty()) { compose.onAllNodesWithTag("answer_option")[0].performScrollTo().performClick(); compose.waitForIdle() }
             if (compose.onAllNodes(androidx.compose.ui.test.hasText(next)).fetchSemanticsNodes().isNotEmpty()) {
-                compose.clickableText(next).performClick(); compose.waitForIdle()
+                compose.clickableText(next).performScrollTo().performClick(); compose.waitForIdle()
             }
         }
         val roots = compose.onAllNodes(androidx.compose.ui.test.isRoot()).fetchSemanticsNodes().size

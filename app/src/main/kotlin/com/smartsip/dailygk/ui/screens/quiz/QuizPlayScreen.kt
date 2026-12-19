@@ -149,7 +149,18 @@ private fun PausedOverlay(padding: PaddingValues, onResume: () -> Unit) {
 private fun QuizQuestionBody(state: QuizPlayUiState, padding: PaddingValues, viewModel: QuizPlayViewModel, mode: String) {
     val rendered = state.rendered ?: return
     val context = LocalContext.current
-    Column(modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp).verticalScroll(rememberScrollState())) {
+    val scroll = rememberScrollState()
+    // A long question can push the explanation and Next off screen: bring them up after an
+    // answer, and start each new question at the top.
+    LaunchedEffect(state.currentIndex, state.isAnswered) {
+        if (state.isAnswered) {
+            kotlinx.coroutines.delay(150) // let the explanation lay out first
+            scroll.animateScrollTo(scroll.maxValue)
+        } else {
+            scroll.scrollTo(0)
+        }
+    }
+    Column(modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp).verticalScroll(scroll)) {
         LinearProgressIndicator(
             progress = { (state.currentIndex + 1).toFloat() / state.totalQuestions.coerceAtLeast(1) },
             modifier = Modifier.fillMaxWidth(),
