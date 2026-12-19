@@ -1,5 +1,7 @@
 package com.smartsip.dailygk
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
@@ -37,7 +39,7 @@ class FlashcardActionsTest {
 
         compose.waitUntilSafe { compose.onAllNodes(hasText("1 / ", substring = true)).fetchSemanticsNodes().isNotEmpty() }
         val total = compose.onAllNodes(hasText("1 / ", substring = true)).fetchSemanticsNodes().first()
-            .config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)!!.first().text.substringAfter("/ ").trim().toInt()
+            .config.getOrNull(SemanticsProperties.Text)!!.first().text.substringAfter("/ ").trim().toInt()
 
         compose.clickableText(TestSupport.str(en, R.string.flashcard_mark_difficult)).performClick()
         compose.waitForText("2 / $total")
