@@ -221,8 +221,6 @@ settings_section_data,Data Management,தரவு மேலாண்மை,డ�
 settings_section_about,About,பற்றி,గురించి,परिचय,machine_assisted_unverified,
 settings_language,Language,மொழி,భాష,भाषा,machine_assisted_unverified,
 settings_display_name,Display name,காட்சிப் பெயர்,ప్రదర్శన పేరు,प्रदर्शित नाम,machine_assisted_unverified,
-settings_bilingual_learning,Bilingual learning,இருமொழிக் கற்றல்,ద్విభాషా అభ్యాసం,द्विभाषी शिक्षण,machine_assisted_unverified,
-settings_bilingual_learning_desc,Show English alongside your selected language,நீங்கள் தேர்ந்த மொழியுடன் ஆங்கிலத்தையும் காட்டு,మీరు ఎంచుకున్న భాషతో పాటు ఇంగ్లీష్‌ను కూడా చూపించు,चुनी हुई भाषा के साथ अंग्रेज़ी भी दिखाएँ,machine_assisted_unverified,
 settings_font_size,Font size,எழுத்துரு அளவு,ఫాంట్ పరిమాణం,फ़ॉन्ट आकार,machine_assisted_unverified,
 settings_appearance_title,Appearance,தோற்றம்,రూపం,रूप-रंग,machine_assisted_unverified,
 settings_theme_light,Light Mode,ஒளி முறை,లైట్ మోడ్,लाइट मोड,machine_assisted_unverified,

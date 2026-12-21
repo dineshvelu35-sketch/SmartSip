@@ -56,7 +56,6 @@ class SettingsRegressionTest {
         for (l in listOf(R.string.language_name_ta, R.string.language_name_te, R.string.language_name_hi, R.string.language_name_en)) click(l)
         for (label in listOf("A−", "A+", "A++", "A")) { compose.onNodeWithText(label).performScrollTo().performClick(); compose.waitForIdle() }
         for (label in listOf("0.75×", "1.25×", "1×")) { compose.onNodeWithText(label).performScrollTo().performClick(); compose.waitForIdle() }
-        click(R.string.settings_bilingual_learning); click(R.string.settings_bilingual_learning)
         click(R.string.settings_daily_notifications); click(R.string.settings_daily_notifications)
         click(R.string.settings_tts); click(R.string.settings_tts)
         click(R.string.settings_quiz_sound_effects); click(R.string.settings_quiz_sound_effects)

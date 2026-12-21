@@ -35,7 +35,6 @@ class UserPreferencesRepository(private val context: Context) {
         val DAILY_REMINDER_HOUR = intPreferencesKey("daily_reminder_hour")
         val DAILY_REMINDER_MINUTE = intPreferencesKey("daily_reminder_minute")
         val TTS_ENABLED = booleanPreferencesKey("tts_enabled")
-        val BILINGUAL_MODE = booleanPreferencesKey("bilingual_mode")
         val LAST_DAILY_FACT_DAY_OF_YEAR = intPreferencesKey("last_daily_fact_day_of_year")
         /** Pre-1.2 per-difficulty histories, folded into [USED_QUESTIONS] on first read. */
         val LEGACY_SEEN = listOf("EASY", "MEDIUM", "HARD").map { stringSetPreferencesKey("seen_questions_$it") }
@@ -166,11 +165,6 @@ class UserPreferencesRepository(private val context: Context) {
         context.dataStore.edit { it[Keys.TTS_ENABLED] = enabled }
     }
 
-    val bilingualMode: Flow<Boolean> = context.dataStore.data.map { it[Keys.BILINGUAL_MODE] ?: false }
-    suspend fun setBilingualMode(enabled: Boolean) {
-        context.dataStore.edit { it[Keys.BILINGUAL_MODE] = enabled }
-    }
-
     val dailyReminderEnabled: Flow<Boolean> = context.dataStore.data.map { it[Keys.DAILY_REMINDER_ENABLED] ?: true }
     suspend fun setDailyReminderEnabled(enabled: Boolean) {
         context.dataStore.edit { it[Keys.DAILY_REMINDER_ENABLED] = enabled }
@@ -203,7 +197,6 @@ class UserPreferencesRepository(private val context: Context) {
             p[Keys.SOUND_ENABLED]?.let { put("sound_enabled", it.toString()) }
             p[Keys.HAPTICS_ENABLED]?.let { put("haptics_enabled", it.toString()) }
             p[Keys.TTS_ENABLED]?.let { put("tts_enabled", it.toString()) }
-            p[Keys.BILINGUAL_MODE]?.let { put("bilingual_mode", it.toString()) }
             p[Keys.DAILY_REMINDER_ENABLED]?.let { put("daily_reminder_enabled", it.toString()) }
             p[Keys.DAILY_REMINDER_HOUR]?.let { put("daily_reminder_hour", it.toString()) }
             p[Keys.DAILY_REMINDER_MINUTE]?.let { put("daily_reminder_minute", it.toString()) }
@@ -220,7 +213,6 @@ class UserPreferencesRepository(private val context: Context) {
             values["sound_enabled"]?.toBooleanStrictOrNull()?.let { p[Keys.SOUND_ENABLED] = it }
             values["haptics_enabled"]?.toBooleanStrictOrNull()?.let { p[Keys.HAPTICS_ENABLED] = it }
             values["tts_enabled"]?.toBooleanStrictOrNull()?.let { p[Keys.TTS_ENABLED] = it }
-            values["bilingual_mode"]?.toBooleanStrictOrNull()?.let { p[Keys.BILINGUAL_MODE] = it }
             values["daily_reminder_enabled"]?.toBooleanStrictOrNull()?.let { p[Keys.DAILY_REMINDER_ENABLED] = it }
             values["daily_reminder_hour"]?.toIntOrNull()?.takeIf { it in 0..23 }?.let { p[Keys.DAILY_REMINDER_HOUR] = it }
             values["daily_reminder_minute"]?.toIntOrNull()?.takeIf { it in 0..59 }?.let { p[Keys.DAILY_REMINDER_MINUTE] = it }
