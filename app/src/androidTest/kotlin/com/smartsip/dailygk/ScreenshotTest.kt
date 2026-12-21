@@ -53,6 +53,14 @@ class ScreenshotTest {
             compose.tab(lang, R.string.nav_quiz); shot("02_quiz_modes_$tag")
             compose.tab(lang, R.string.nav_explore); shot("03_explore_$tag")
             compose.tab(lang, R.string.nav_profile); shot("04_profile_$tag")
+            if (tag == "en_light") {
+                // Knowledge Passport details open from a stamp.
+                val name = kotlinx.coroutines.runBlocking { TestSupport.container.contentRepository.getCategory("india_gk") }!!.nameEn
+                val stamp = androidx.compose.ui.test.hasContentDescription("$name, ", substring = true)
+                compose.onNode(stamp).performScrollTo().performClick()
+                compose.waitForText(TestSupport.str(lang, R.string.common_close)); shot("04b_passport_details_$tag")
+                compose.clickableText(TestSupport.str(lang, R.string.common_close)).performClick()
+            }
             val desc = TestSupport.str(lang, R.string.settings_title)
             compose.waitUntilSafe(20_000) { compose.onAllNodes(hasContentDescription(desc)).fetchSemanticsNodes().isNotEmpty() }
             compose.onNodeWithContentDescription(desc).performClick()

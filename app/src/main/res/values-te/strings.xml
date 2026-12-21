@@ -324,5 +324,7 @@
     <string name="passport_tier_bronze">కాంస్యం</string>
     <string name="passport_tier_silver">రజతం</string>
     <string name="passport_tier_gold">స్వర్ణం</string>
-    <string name="passport_progress">%1$d / %2$d సరైనవి</string>
+    <string name="passport_next_tier">%3$s కోసం %2$dలో %1$d సరైన జవాబులు</string>
+    <string name="passport_complete">ఈ అంశంలో బంగారం సాధించారు.</string>
+    <string name="passport_tap_hint">మీ పురోగతిని చూడటానికి ఒక అంశాన్ని తాకండి.</string>
 </resources>

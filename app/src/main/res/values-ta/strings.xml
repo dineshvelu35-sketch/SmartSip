@@ -324,5 +324,7 @@
     <string name="passport_tier_bronze">வெண்கலம்</string>
     <string name="passport_tier_silver">வெள்ளி</string>
     <string name="passport_tier_gold">தங்கம்</string>
-    <string name="passport_progress">%1$d / %2$d சரி</string>
+    <string name="passport_next_tier">%3$s பெற %2$d-இல் %1$d சரியான விடைகள்</string>
+    <string name="passport_complete">இந்தத் தலைப்பில் தங்கம் பெற்றுவிட்டீர்கள்.</string>
+    <string name="passport_tap_hint">உங்கள் முன்னேற்றத்தைக் காண ஒரு தலைப்பைத் தொடவும்.</string>
 </resources>

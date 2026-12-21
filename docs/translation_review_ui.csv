@@ -322,4 +322,6 @@ passport_tier_none,Not yet,இன்னும் இல்லை,ఇంకా �
 passport_tier_bronze,Bronze,வெண்கலம்,కాంస్యం,कांस्य,machine_assisted_unverified,
 passport_tier_silver,Silver,வெள்ளி,రజతం,रजत,machine_assisted_unverified,
 passport_tier_gold,Gold,தங்கம்,స్వర్ణం,स्वर्ण,machine_assisted_unverified,
-passport_progress,%1$d / %2$d correct,%1$d / %2$d சரி,%1$d / %2$d సరైనవి,%1$d / %2$d सही,machine_assisted_unverified,
+passport_next_tier,%1$d of %2$d correct answers for %3$s,%3$s பெற %2$d-இல் %1$d சரியான விடைகள்,%3$s కోసం %2$dలో %1$d సరైన జవాబులు,%3$s के लिए %2$d में से %1$d सही उत्तर,machine_assisted_unverified,
+passport_complete,Gold earned in this topic.,இந்தத் தலைப்பில் தங்கம் பெற்றுவிட்டீர்கள்.,ఈ అంశంలో బంగారం సాధించారు.,इस विषय में स्वर्ण मिल गया।,machine_assisted_unverified,
+passport_tap_hint,Tap a topic to see your progress.,உங்கள் முன்னேற்றத்தைக் காண ஒரு தலைப்பைத் தொடவும்.,మీ పురోగతిని చూడటానికి ఒక అంశాన్ని తాకండి.,अपनी प्रगति देखने के लिए किसी विषय पर टैप करें।,machine_assisted_unverified,
