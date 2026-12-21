@@ -11,9 +11,9 @@
       says it is dark is left alone, so our Light mode stays light whatever the phone is set to.
     -->
     <style name="Theme.SmartSip.Splash" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">@color/logo_purple</item>
+        <item name="windowSplashScreenBackground">@color/logo_paper</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
-        <item name="windowSplashScreenIconBackgroundColor">@color/logo_purple</item>
+        <item name="windowSplashScreenIconBackgroundColor">@color/logo_paper</item>
         <item name="postSplashScreenTheme">@style/Theme.SmartSip</item>
         <item name="android:isLightTheme" tools:targetApi="29">false</item>
         <item name="android:forceDarkAllowed" tools:targetApi="29">false</item>
