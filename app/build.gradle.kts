@@ -24,8 +24,8 @@ android {
         applicationId = "com.smartsip.dailygk"
         minSdk = 26
         targetSdk = 34
-        versionCode = 12
-        versionName = "1.5.5"
+        versionCode = 13
+        versionName = "1.5.6"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true

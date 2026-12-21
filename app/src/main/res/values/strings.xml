@@ -386,5 +386,7 @@
     <string name="passport_tier_bronze">Bronze</string>
     <string name="passport_tier_silver">Silver</string>
     <string name="passport_tier_gold">Gold</string>
-    <string name="passport_progress">%1$d / %2$d correct</string>
+    <string name="passport_next_tier">%1$d of %2$d correct answers for %3$s</string>
+    <string name="passport_complete">Gold earned in this topic.</string>
+    <string name="passport_tap_hint">Tap a topic to see your progress.</string>
 </resources>

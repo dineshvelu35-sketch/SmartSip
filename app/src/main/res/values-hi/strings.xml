@@ -324,5 +324,7 @@
     <string name="passport_tier_bronze">कांस्य</string>
     <string name="passport_tier_silver">रजत</string>
     <string name="passport_tier_gold">स्वर्ण</string>
-    <string name="passport_progress">%1$d / %2$d सही</string>
+    <string name="passport_next_tier">%3$s के लिए %2$d में से %1$d सही उत्तर</string>
+    <string name="passport_complete">इस विषय में स्वर्ण मिल गया।</string>
+    <string name="passport_tap_hint">अपनी प्रगति देखने के लिए किसी विषय पर टैप करें।</string>
 </resources>
