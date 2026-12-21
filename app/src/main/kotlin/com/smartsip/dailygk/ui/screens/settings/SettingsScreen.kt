@@ -170,7 +170,10 @@ fun SettingsScreen(
             }
             ListItem(
                 headlineContent = { Text(stringResource(R.string.settings_notification_time)) },
-                supportingContent = { Text("%02d:%02d".format(hour, minute)) },
+                // 12-hour clock with AM/PM ("7:00 AM"), the way most people here read time.
+                supportingContent = {
+                    Text(java.time.LocalTime.of(hour, minute).format(java.time.format.DateTimeFormatter.ofPattern("h:mm a", java.util.Locale.ENGLISH)))
+                },
                 modifier = Modifier.clickable {
                     // The activity's platform theme is marked dark (see themes.xml), so pick the
                     // dialog's look from the app's own theme instead.
@@ -180,7 +183,7 @@ fun SettingsScreen(
                             prefs.setDailyReminderTime(h, m)
                             if (reminderOn) DailyReminderScheduler.schedule(context, h, m)
                         }
-                    }, hour, minute, true).apply {
+                    }, hour, minute, false).apply {
                         show()
                         window?.decorView?.let { com.smartsip.dailygk.disableForcedDark(it) }
                     }

@@ -51,6 +51,8 @@ class SettingsRegressionTest {
     @Test fun everySettingsOptionIsClickableWithoutCrashing() {
         val en = Language.ENGLISH
         openSettings(en)
+        // Reminder time reads as a 12-hour clock (default 7 in the morning).
+        compose.onNodeWithText("7:00 AM").performScrollTo().assertExists()
         fun click(resId: Int) { compose.clickableText(TestSupport.str(en, resId)).performScrollTo().performClick(); compose.waitForIdle() }
         click(R.string.settings_theme_dark); click(R.string.settings_theme_system); click(R.string.settings_theme_light)
         for (l in listOf(R.string.language_name_ta, R.string.language_name_te, R.string.language_name_hi, R.string.language_name_en)) click(l)
