@@ -30,7 +30,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 MEMORY = ROOT / "content_src" / "translations"
-PACK = ROOT / "app" / "src" / "main" / "assets" / "content_datasets"
 FORWARD = "ai4bharat/indictrans2-en-indic-dist-200M"
 BACKWARD = "ai4bharat/indictrans2-indic-en-dist-200M"
 MIN_SCORE = 40
@@ -96,17 +95,19 @@ def texts_for(item: dict, lang: str) -> list[str]:
 
 
 def extract(lang: str, out_path: str) -> None:
+    """Reads build/translation_candidates.json, written by build_content.py: every dataset item
+    that passed validation but still lacks a language."""
     memory = load_memory(lang)
     seen, pending = set(), []
+    items = json.load(open(ROOT / "build" / "translation_candidates.json", encoding="utf-8"))
     # Questions first: a translated question also brings its information entry with it.
-    files = sorted(glob.glob(str(PACK / "questions_ds_*.json"))) + sorted(glob.glob(str(PACK / "facts_ds_*.json")))
-    for path in files:
-        for item in json.load(open(path, encoding="utf-8")):
-            for t in texts_for(item, lang):
-                k = key(t)
-                if k not in memory and k not in seen:
-                    seen.add(k)
-                    pending.append(t)
+    items.sort(key=lambda it: "questionEn" not in it)
+    for item in items:
+        for t in texts_for(item, lang):
+            k = key(t)
+            if k not in memory and k not in seen:
+                seen.add(k)
+                pending.append(t)
     json.dump(pending, open(out_path, "w", encoding="utf-8"), ensure_ascii=False)
     print(f"{lang}: {len(pending)} texts to translate ({len(memory)} already in memory)")
 

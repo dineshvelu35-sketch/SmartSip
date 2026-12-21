@@ -1203,7 +1203,7 @@
   {
    "id": "q_computer_science_a4_09",
    "categoryId": "computer_science",
-   "difficulty": "HARD",
+   "difficulty": "MEDIUM",
    "correctOptionIndex": 1,
    "questionEn": "Who created the Linux kernel in 1991?",
    "optionAEn": "Dennis Ritchie",
@@ -1438,7 +1438,7 @@
   {
    "id": "q_ai_tech_a4_02",
    "categoryId": "ai_tech",
-   "difficulty": "HARD",
+   "difficulty": "MEDIUM",
    "correctOptionIndex": 3,
    "questionEn": "Who coined the term 'artificial intelligence'?",
    "optionAEn": "Charles Babbage",
@@ -1570,7 +1570,7 @@
   {
    "id": "q_ai_tech_a4_06",
    "categoryId": "ai_tech",
-   "difficulty": "HARD",
+   "difficulty": "MEDIUM",
    "correctOptionIndex": 3,
    "questionEn": "Which writer introduced the word 'robot' in his 1920 play R.U.R.?",
    "optionAEn": "Isaac Asimov",
@@ -1603,7 +1603,7 @@
   {
    "id": "q_ai_tech_a4_07",
    "categoryId": "ai_tech",
-   "difficulty": "HARD",
+   "difficulty": "MEDIUM",
    "correctOptionIndex": 0,
    "questionEn": "The wireless technology Bluetooth is named after a medieval king of which country?",
    "optionAEn": "Denmark",
@@ -1804,7 +1804,7 @@
    "id": "q_ai_tech_a4_13",
    "categoryId": "ai_tech",
    "type": "TRUE_FALSE",
-   "difficulty": "HARD",
+   "difficulty": "MEDIUM",
    "correctOptionIndex": 1,
    "questionEn": "Wi-Fi is an abbreviation that officially stands for 'Wireless Fidelity'.",
    "optionAEn": "True",

@@ -97,7 +97,7 @@
       "explanationTe":"డాక్టర్ బి.ఆర్. అంబేద్కర్ రాజ్యాంగ ముసాయిదా కమిటీకి అధ్యక్షత వహించారు కాబట్టి ఆయనను దాని ప్రధాన శిల్పిగా పరిగణిస్తారు.","statusTe":"machine_assisted_unverified",
       "questionHi":"भारतीय संविधान के मुख्य शिल्पकार किसे माना जाता है?","optionAHi":"जवाहरलाल नेहरू","optionBHi":"बी.आर. अंबेडकर","optionCHi":"महात्मा गांधी","optionDHi":"राजेंद्र प्रसाद",
       "explanationHi":"डॉ. बी.आर. अंबेडकर ने संविधान की प्रारूप समिति की अध्यक्षता की, इसलिए उन्हें इसका मुख्य शिल्पकार माना जाता है।","statusHi":"machine_assisted_unverified"},
-    {"id":"q_constitution_02","categoryId":"constitution","difficulty":"HARD","correctOptionIndex":1,
+    {"id":"q_constitution_02","categoryId":"constitution","difficulty":"MEDIUM","correctOptionIndex":1,
       "questionEn":"Which of these is NOT currently a Fundamental Right under the Indian Constitution?","optionAEn":"Right to Equality","optionBEn":"Right to Property","optionCEn":"Right to Freedom","optionDEn":"Right against Exploitation",
       "explanationEn":"The Right to Property was removed from Fundamental Rights by the 44th Amendment in 1978 and made a legal right instead.",
       "questionTa":"இவற்றில் எது தற்போது இந்திய அரசியலமைப்பின் அடிப்படை உரிமை இல்லை?","optionATa":"சமத்துவ உரிமை","optionBTa":"சொத்துரிமை","optionCTa":"சுதந்திர உரிமை","optionDTa":"சுரண்டலுக்கு எதிரான உரிமை",

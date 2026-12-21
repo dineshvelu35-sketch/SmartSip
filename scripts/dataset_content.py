@@ -30,7 +30,12 @@ OTDB_CATEGORY = {
     "Geography": "geography", "History": "world_history", "Politics": "world_gk", "Art": "art_culture",
     "Animals": "animals_birds", "Vehicles": "inventions_discoveries", "Science: Gadgets": "ai_tech",
 }
-OTDB_SKIP = re.compile(r"\b(all|none|both) of (the|these) (above|options)\b|^(all|none|both) of", re.I)
+# Options are shuffled on screen, so an option that points at other options by position or as a
+# group ("All of the above", "A and B", "Both A and C") would stop making sense.
+OTDB_SKIP = re.compile(r"\b(all|none|both|neither) of (the|these|them|those) ?(above|below|options|answers|choices)?\b"
+                       r"|^(all|none|both|neither) of|\ball the above\b"
+                       r"|^\(?[A-E]\)?(\s*(,|and|&|or)?\s*\(?[A-E]\)?)+(\s+only)?$"
+                       r"|^(both|either|neither) [A-E] (and|or|nor) [A-E]\b", re.I)
 
 
 def _load(path: Path):
@@ -49,7 +54,9 @@ def opentdb_questions(datasets: Path) -> list[dict]:
     norm = lambda t: re.sub(r"[^a-z0-9]+", " ", t.lower()).strip()
     for q in raw["questions"]:
         cat = OTDB_CATEGORY.get(q["category"])
-        diff = {"easy": "EASY", "medium": "MEDIUM", "hard": "HARD"}.get(q["difficulty"])
+        # Open Trivia DB "hard" is obscure recall, so Intermediate here; Advanced is kept for
+        # questions that need reasoning or expert knowledge.
+        diff = {"easy": "EASY", "medium": "MEDIUM", "hard": "MEDIUM"}.get(q["difficulty"])
         text = q["question"].strip()
         if not cat or not diff or not text:
             continue
@@ -344,8 +351,8 @@ def wikidata_content(datasets: Path, daily_count: int) -> tuple[list[dict], list
             if prepared:
                 by_item[(prepared[0], prepared[1]["item"], prepared[1].get("_variant"))].append(prepared[1])
         for (tname, item, variant), group in by_item.items():
-            if tname not in T:
-                continue
+            if tname not in T or tname == "river_length":
+                continue  # river lengths in Wikidata are often for one section of the river
             category, needs, sentences = T[tname]
             values = {}
             ok = True
@@ -459,7 +466,14 @@ def _wikidata_questions(rows: list) -> list[dict]:
         for _, _, answers, v in group:
             pool.setdefault(v, answers)
         years = sorted({int(v) for v in pool}) if kind == "year" else []
+        # "Hyderabad" is a city in India and in Pakistan: a subject whose English name points to
+        # more than one answer can't be asked fairly.
+        answers_by_subject = defaultdict(set)
+        for _, asked, _, v in group:
+            answers_by_subject[_norm(asked["en"]["x"])].add(v)
         for fact, asked, answers, v in group:
+            if len(answers_by_subject[_norm(asked["en"]["x"])]) > 1:
+                continue
             rnd = random.Random(fact["id"])
             if kind == "year":
                 y = int(v)
@@ -476,7 +490,9 @@ def _wikidata_questions(rows: list) -> list[dict]:
                 full = [k for k in others if all(pool[k].get(lang) for lang in answers)]
                 chosen = (full if len(full) >= 3 else others)[:3]
                 picks = [pool[k] for k in chosen]
-            q = _mcq("wd", fact["categoryId"], fact["difficulty"], formats["en"].format(**asked["en"]),
+            # One remembered fact is never Advanced, however obscure the subject.
+            difficulty = "MEDIUM" if fact["difficulty"] == "HARD" else fact["difficulty"]
+            q = _mcq("wd", fact["categoryId"], difficulty, formats["en"].format(**asked["en"]),
                      [answers["en"]] + [p["en"] for p in picks], answers["en"], WD_SOURCE, explanation=fact["textEn"])
             if not q:
                 continue
@@ -505,7 +521,10 @@ ARC_SOURCE = "AI2 ARC (huggingface.co/datasets/allenai/ai2_arc), CC BY-SA 4.0"
 QASC_SOURCE = "QASC (huggingface.co/datasets/allenai/qasc), CC BY 4.0"
 LEARNCLASH_SOURCE = "LearnClash Open Trivia (github.com/Pluxia-GmbH/learnclash-open-trivia), CC BY 4.0"
 MILU_SOURCE = "AI4Bharat MILU (huggingface.co/datasets/ai4bharat/MILU), CC BY 4.0"
-DATASET_SOURCES = (OTDB_SOURCE, WD_SOURCE, OTQA_SOURCE, MMLU_SOURCE, ARC_SOURCE, QASC_SOURCE, LEARNCLASH_SOURCE, MILU_SOURCE)
+MMLU_PRO_SOURCE = "MMLU-Pro (huggingface.co/datasets/TIGER-Lab/MMLU-Pro), MIT"
+APTITUDE_SOURCE = "SmartSip aptitude generator (answers computed)"  # scripts/aptitude_content.py
+DATASET_SOURCES = (OTDB_SOURCE, WD_SOURCE, OTQA_SOURCE, MMLU_SOURCE, ARC_SOURCE, QASC_SOURCE, LEARNCLASH_SOURCE, MILU_SOURCE,
+                   MMLU_PRO_SOURCE, APTITUDE_SOURCE)
 
 
 def is_dataset(item: dict) -> bool:
@@ -592,10 +611,10 @@ def opentriviaqa_questions(datasets: Path) -> list[dict]:
         if r["category"] == "for-kids":
             diff = "EASY"
         elif YEAR_QUESTION.search(r["question"]):
-            diff = "HARD"  # recalling an exact year is hard for most people
+            diff = "MEDIUM"  # an exact year: hard to recall, but still recall
         else:
             f = fame.get(r["answer"].strip().lower())
-            diff = "MEDIUM" if f is None else "EASY" if f >= 120 else "HARD" if f < 40 else "MEDIUM"
+            diff = "EASY" if f is not None and f >= 120 else "MEDIUM"
         q = _mcq("otqa", cat, diff, r["question"], opts, r["answer"], OTQA_SOURCE)
         if q:
             out.append(q)
@@ -610,19 +629,20 @@ MMLU_SUBJECTS = {
     "conceptual_physics": ("physics", "MEDIUM"), "college_physics": ("physics", "HARD"),
     "high_school_computer_science": ("computer_science", "MEDIUM"), "college_computer_science": ("computer_science", "HARD"),
     "computer_security": ("computer_science", "HARD"), "machine_learning": ("ai_tech", "HARD"),
-    "high_school_geography": ("geography", "MEDIUM"), "prehistory": ("world_history", "HARD"),
-    "world_religions": ("art_culture", "MEDIUM"), "global_facts": ("world_gk", "HARD"),
+    "high_school_geography": ("geography", "MEDIUM"), "prehistory": ("world_history", "MEDIUM"),
+    "world_religions": ("art_culture", "MEDIUM"), "global_facts": ("world_gk", "MEDIUM"),
     "miscellaneous": ("mixed_gk", "MEDIUM"), "nutrition": ("human_body", "MEDIUM"),
     "high_school_macroeconomics": ("economics", "MEDIUM"), "high_school_microeconomics": ("economics", "MEDIUM"),
     "electrical_engineering": ("physics", "HARD"),
-    # Advanced-only subjects: university and professional level.
-    "high_school_psychology": ("mixed_gk", "HARD"), "professional_psychology": ("mixed_gk", "HARD"),
-    "sociology": ("mixed_gk", "HARD"), "philosophy": ("mixed_gk", "HARD"), "logical_fallacies": ("mixed_gk", "HARD"),
+    # University and professional level. Advanced = needs expertise or several steps of working;
+    # subjects that are mostly recall (prehistory, global facts, marketing...) are Intermediate.
+    "high_school_psychology": ("mixed_gk", "MEDIUM"), "professional_psychology": ("mixed_gk", "HARD"),
+    "sociology": ("mixed_gk", "MEDIUM"), "philosophy": ("mixed_gk", "HARD"), "logical_fallacies": ("mixed_gk", "HARD"),
     "formal_logic": ("mixed_gk", "HARD"), "jurisprudence": ("mixed_gk", "HARD"), "international_law": ("world_gk", "HARD"),
-    "high_school_government_and_politics": ("world_gk", "HARD"), "us_foreign_policy": ("world_history", "HARD"),
-    "clinical_knowledge": ("human_body", "HARD"), "college_medicine": ("human_body", "HARD"), "human_aging": ("human_body", "HARD"),
-    "marketing": ("economics", "HARD"), "management": ("economics", "HARD"), "business_ethics": ("economics", "HARD"),
-    "professional_accounting": ("economics", "HARD"), "public_relations": ("economics", "HARD"), "econometrics": ("economics", "HARD"),
+    "high_school_government_and_politics": ("world_gk", "MEDIUM"), "us_foreign_policy": ("world_history", "MEDIUM"),
+    "clinical_knowledge": ("human_body", "HARD"), "college_medicine": ("human_body", "HARD"), "human_aging": ("human_body", "MEDIUM"),
+    "marketing": ("economics", "MEDIUM"), "management": ("economics", "MEDIUM"), "business_ethics": ("economics", "MEDIUM"),
+    "professional_accounting": ("economics", "HARD"), "public_relations": ("economics", "MEDIUM"), "econometrics": ("economics", "HARD"),
     "high_school_mathematics": ("mixed_gk", "HARD"), "college_mathematics": ("mixed_gk", "HARD"),
     "high_school_statistics": ("mixed_gk", "HARD"), "abstract_algebra": ("mixed_gk", "HARD"),
 }
@@ -641,6 +661,46 @@ def mmlu_questions(datasets: Path) -> list[dict]:
         if LATEX.search(r["question"]) or any(LATEX.search(str(c)) for c in ch):
             continue
         q = _mcq("mmlu", m[0], m[1], r["question"], [str(c) for c in ch], str(ch[r["answer"]]), MMLU_SOURCE)
+        if q:
+            out.append(q)
+    return out
+
+
+MMLU_PRO_CATEGORIES = {"biology": "biology", "business": "economics", "chemistry": "chemistry",
+                       "computer science": "computer_science", "economics": "economics", "engineering": "physics",
+                       "health": "human_body", "history": "world_history", "math": "mixed_gk", "other": "mixed_gk",
+                       "philosophy": "mixed_gk", "physics": "physics", "psychology": "mixed_gk"}
+# Left out: law (long US case scenarios) and anything from MMLU subjects we don't use.
+
+
+def mmlu_pro_questions(datasets: Path) -> list[dict]:
+    """MMLU-Pro: a reviewed rework of MMLU with ten options per question. We keep the answer and
+    three of the wrong options; the level is that of the MMLU subject."""
+    raw = _load(datasets / "mmlu_pro.json.gz")
+    out = []
+    for r in (raw or {}).get("rows", []):
+        category = MMLU_PRO_CATEGORIES.get(r.get("category"))
+        opts = [str(o).strip() for o in (r.get("options") or []) if str(o).strip()]
+        idx = r.get("answer_index")
+        if not category or not isinstance(idx, int) or not 0 <= idx < len(opts) or len(opts) < 4:
+            continue
+        text = r.get("question") or ""
+        if LATEX.search(text) or any(LATEX.search(o) for o in opts):
+            continue
+        src = r.get("src") or ""
+        # Only questions carried over from MMLU, with MMLU-Pro's harder wrong options. Its STEM
+        # problem sets (stemez, theoremQA, scibench) are mostly calculator work, and the stemez
+        # text has words run together ("witha tight piston").
+        if not src.startswith("ori_mmlu-") or src[len("ori_mmlu-"):] not in MMLU_SUBJECTS:
+            continue
+        difficulty = MMLU_SUBJECTS[src[len("ori_mmlu-"):]][1]
+        right = opts[idx]
+        wrong = [o for i, o in enumerate(opts) if i != idx and _norm(o) != _norm(right)]
+        rnd = random.Random(f"mmlupro{r.get('question_id')}")
+        wrong = list(dict.fromkeys(wrong))
+        if len(wrong) < 3:
+            continue
+        q = _mcq("mmlupro", category, difficulty, text, [right] + rnd.sample(wrong, 3), right, MMLU_PRO_SOURCE)
         if q:
             out.append(q)
     return out
@@ -761,8 +821,8 @@ def facts_from_questions(questions: list[dict]) -> list[dict]:
             continue
         if "| native:" in (q.get("sourceReference") or ""):
             continue  # single-language MILU items have no English text to show
-        if q["id"].startswith("q_ds_wd_"):
-            continue  # made from a Wikidata fact, which is already in the pack
+        if q["id"].startswith(("q_ds_wd", "q_reasoning_gen_")):
+            continue  # its fact (or, for aptitude, the method) is already in the pack
         fact = {"id": "fact_q_" + q["id"][2:], "categoryId": q["categoryId"], "isDailyFact": False,
                 "difficulty": q.get("difficulty", "MEDIUM"), "sourceReference": q.get("sourceReference")}
         for lang in ("En", "Ta", "Te", "Hi"):
@@ -800,19 +860,18 @@ def facts_from_questions(questions: list[dict]) -> list[dict]:
 LANGS = ("en", "ta", "te", "hi")
 
 # table: (value column, unit per language, divisor, category, question per language, min sitelinks)
+# River lengths are left out: Wikidata often holds the length of one section (the Madeira at
+# 1,450 km instead of about 3,250 km), which would make the "longest" answer wrong.
 MEASURES = {
-    "river_length": ("metres", {"en": "km", "ta": "கி.மீ.", "te": "కి.మీ.", "hi": "किमी"}, 1000, "geography",
-                     {"en": "Which of these rivers is the longest?", "ta": "இவற்றுள் மிக நீளமான ஆறு எது?",
-                      "te": "వీటిలో అత్యంత పొడవైన నది ఏది?", "hi": "इनमें से सबसे लंबी नदी कौन-सी है?"}, 30),
     "mountain_elevation": ("metres", {"en": "m", "ta": "மீ.", "te": "మీ.", "hi": "मी"}, 1, "geography",
                            {"en": "Which of these mountains is the highest?", "ta": "இவற்றுள் மிக உயரமான மலை எது?",
-                            "te": "వీటిలో అత్యంత ఎత్తైన పర్వతం ఏది?", "hi": "इनमें से सबसे ऊँचा पर्वत कौन-सा है?"}, 30),
+                            "te": "వీటిలో అత్యంత ఎత్తైన పర్వతం ఏది?", "hi": "इनमें से सबसे ऊँचा पर्वत कौन-सा है?"}, 50),
     "island_area": ("km2", {"en": "km²", "ta": "ச.கி.மீ.", "te": "చ.కి.మీ.", "hi": "वर्ग किमी"}, 1, "geography",
                     {"en": "Which of these islands has the largest area?", "ta": "இவற்றுள் பரப்பளவில் மிகப் பெரிய தீவு எது?",
-                     "te": "వీటిలో అత్యధిక విస్తీర్ణం గల ద్వీపం ఏది?", "hi": "इनमें से किस द्वीप का क्षेत्रफल सबसे अधिक है?"}, 30),
-    "building_height": ("metres", {"en": "m", "ta": "மீ.", "te": "మీ.", "hi": "मी"}, 1, "science_tech",
+                     "te": "వీటిలో అత్యధిక విస్తీర్ణం గల ద్వీపం ఏది?", "hi": "इनमें से किस द्वीप का क्षेत्रफल सबसे अधिक है?"}, 60),
+    "building_height": ("metres", {"en": "m", "ta": "மீ.", "te": "మీ.", "hi": "मी"}, 1, "world_gk",
                         {"en": "Which of these buildings is the tallest?", "ta": "இவற்றுள் மிக உயரமான கட்டடம் எது?",
-                         "te": "వీటిలో అత్యంత ఎత్తైన భవనం ఏది?", "hi": "इनमें से सबसे ऊँची इमारत कौन-सी है?"}, 15),
+                         "te": "వీటిలో అత్యంత ఎత్తైన భవనం ఏది?", "hi": "इनमें से सबसे ऊँची इमारत कौन-सी है?"}, 30),
 }
 MEASURE_FACT = {"en": "{list}. The {adj} is {ans}.", "ta": "{list}. இவற்றுள் {adj}: {ans}.",
                 "te": "{list}. వీటిలో {adj}: {ans}.", "hi": "{list}। इनमें {adj}: {ans}।"}
@@ -826,7 +885,7 @@ MEASURE_ADJ = {
 # table: (category, question per language, min sitelinks)
 FIRSTS = {
     "battle_year": ("world_history", {"en": "Which of these battles was fought first?", "ta": "இவற்றுள் முதலில் நடைபெற்ற போர் எது?",
-                                      "te": "వీటిలో మొదట జరిగిన యుద్ధం ఏది?", "hi": "इनमें से कौन-सा युद्ध सबसे पहले हुआ?"}, 40),
+                                      "te": "వీటిలో మొదట జరిగిన యుద్ధం ఏది?", "hi": "इनमें से कौन-सा युद्ध सबसे पहले हुआ?"}, 60),
     "spacecraft_launch": ("space_astronomy", {"en": "Which of these spacecraft was launched first?",
                                               "ta": "இவற்றுள் முதலில் ஏவப்பட்ட விண்கலம் எது?",
                                               "te": "వీటిలో మొదట ప్రయోగించిన అంతరిక్ష నౌక ఏది?",
@@ -837,14 +896,14 @@ FIRSTS = {
     "university_founded": ("world_gk", {"en": "Which of these universities is the oldest?",
                                         "ta": "இவற்றுள் மிகப் பழமையான பல்கலைக்கழகம் எது?",
                                         "te": "వీటిలో అత్యంత పురాతన విశ్వవిద్యాలయం ఏది?",
-                                        "hi": "इनमें से सबसे पुराना विश्वविद्यालय कौन-सा है?"}, 40),
+                                        "hi": "इनमें से सबसे पुराना विश्वविद्यालय कौन-सा है?"}, 60),
     "company_founded": ("economics", {"en": "Which of these companies was founded first?",
                                       "ta": "இவற்றுள் முதலில் நிறுவப்பட்ட நிறுவனம் எது?",
-                                      "te": "వీటిలో మొదట స్థాపించిన సంస్థ ఏది?", "hi": "इनमें से कौन-सी कंपनी सबसे पहले स्थापित हुई?"}, 40),
+                                      "te": "వీటిలో మొదట స్థాపించిన సంస్థ ఏది?", "hi": "इनमें से कौन-सी कंपनी सबसे पहले स्थापित हुई?"}, 60),
     "nobel_laureate": ("world_gk", {"en": "Which of these people received a Nobel Prize first?",
                                     "ta": "இவர்களுள் முதலில் நோபல் பரிசு பெற்றவர் யார்?",
                                     "te": "వీరిలో మొదట నోబెల్ బహుమతి పొందినది ఎవరు?",
-                                    "hi": "इनमें से किसे सबसे पहले नोबेल पुरस्कार मिला?"}, 60),
+                                    "hi": "इनमें से किसे सबसे पहले नोबेल पुरस्कार मिला?"}, 100),
 }
 FIRST_FACT = {"en": "{list}. The earliest is {ans}.", "ta": "{list}. இவற்றுள் முதலாவது: {ans}.",
               "te": "{list}. వీటిలో మొదటిది: {ans}.", "hi": "{list}। इनमें सबसे पहले: {ans}।"}
@@ -864,7 +923,7 @@ TWO_STEP = {
 
 
 def _fmt_num(v: float) -> str:
-    return f"{v:,.0f}" if v >= 10 else f"{v:,.1f}"
+    return f"{v:,.0f}" if v >= 100 else f"{v:,.1f}"
 
 
 def reasoning_content(datasets: Path) -> tuple[list[dict], list[dict], dict]:
@@ -902,6 +961,8 @@ def reasoning_content(datasets: Path) -> tuple[list[dict], list[dict], dict]:
     def emit(kind: str, category: str, q_texts: dict, answer: dict, others: list[dict], fact_texts: dict,
              difficulty: str = "HARD"):
         fact_texts = {lang: t for lang, t in fact_texts.items() if t is not None}
+        cap = lambda n: {**n, "en": n["en"][:1].upper() + n["en"][1:]}  # "technetium" as an option reads "Technetium"
+        answer, others = cap(answer), [cap(o) for o in others]
         q = _mcq("wdr", category, difficulty, q_texts["en"], [answer["en"]] + [o["en"] for o in others], answer["en"],
                  WD_SOURCE, explanation=fact_texts["en"])
         if not q:
@@ -933,11 +994,10 @@ def reasoning_content(datasets: Path) -> tuple[list[dict], list[dict], dict]:
         used = Counter()
         for i in range(len(ranked) - 3):
             top, rest = ranked[i], ranked[i + 1:i + 12]
-            # The winner must lead by 3-25%: close enough to need knowledge, far enough that
-            # differences between sources can't flip the answer (5% for rivers, often disputed).
-            min_gap = 1.05 if table == "river_length" else 1.03
-            pool = [r for r in rest if top[0] / max(r[0], 1e-9) >= min_gap and top[0] / max(r[0], 1e-9) <= 1.25
-                    and used[r[1]["en"]] < 2]
+            # The winner must lead by 5-30%: close enough to need real knowledge, far enough that
+            # differences between sources can't flip the answer.
+            min_gap = 1.05
+            pool = [r for r in rest if min_gap <= top[0] / max(r[0], 1e-9) <= 1.3 and used[r[1]["en"]] < 2]
             if len(pool) < 3 or used[top[1]["en"]] >= 2:
                 continue
             others = rnd.sample(pool, 3)
@@ -959,7 +1019,8 @@ def reasoning_content(datasets: Path) -> tuple[list[dict], list[dict], dict]:
         used = Counter()
         for i in range(len(dated) - 3):
             first = dated[i]
-            pool = [d for d in dated[i + 1:i + 40] if 1 <= d[0] - first[0] <= 40 and used[d[1]["en"]] < 2]
+            # Within 40 years of each other, and the earliest at least 3 years ahead of the rest.
+            pool = [d for d in dated[i + 1:i + 60] if 3 <= d[0] - first[0] <= 40 and used[d[1]["en"]] < 2]
             if len(pool) < 3 or used[first[1]["en"]] >= 2:
                 continue
             others = rnd.sample(pool, 3)

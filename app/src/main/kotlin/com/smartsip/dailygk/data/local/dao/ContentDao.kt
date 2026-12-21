@@ -34,7 +34,7 @@ interface CategoryDao {
 @Dao
 interface FactDao {
     /** Facts generated from the open datasets (see scripts/dataset_content.py for the prefixes). */
-    @Query("DELETE FROM facts WHERE id LIKE 'fact_wd_%' OR id LIKE 'fact_q_%' OR id LIKE 'fact_ds_%'")
+    @Query("DELETE FROM facts WHERE id LIKE 'fact_wd%' OR id LIKE 'fact_q_%' OR id LIKE 'fact_ds_%' OR id LIKE 'fact_reasoning_%'")
     suspend fun deleteDatasetFacts()
 
     @Query("SELECT COUNT(*) FROM facts WHERE (:lang = 'en') OR (:lang = 'ta' AND textTa IS NOT NULL) OR (:lang = 'te' AND textTe IS NOT NULL) OR (:lang = 'hi' AND textHi IS NOT NULL)")
@@ -106,7 +106,7 @@ interface FactDao {
 
 @Dao
 interface QuestionDao {
-    @Query("DELETE FROM questions WHERE id LIKE 'q_otdb_%' OR id LIKE 'q_ds_%'")
+    @Query("DELETE FROM questions WHERE id LIKE 'q_otdb_%' OR id LIKE 'q_ds_%' OR id LIKE 'q_reasoning_gen_%'")
     suspend fun deleteDatasetQuestions()
     @Query(
         """SELECT id, categoryId, type, difficulty FROM questions

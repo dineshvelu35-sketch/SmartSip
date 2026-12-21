@@ -31,7 +31,7 @@
       "textHi":"दर्ज इतिहास में सबसे छोटा युद्ध 1896 का एंग्लो-ज़ांज़ीबार युद्ध था, जो लगभग 38 मिनट तक चला।","statusHi":"machine_assisted_unverified"}
   ],
   "questions": [
-    {"id":"q_important_days_01","categoryId":"important_days","difficulty":"HARD","correctOptionIndex":0,
+    {"id":"q_important_days_01","categoryId":"important_days","difficulty":"MEDIUM","correctOptionIndex":0,
       "questionEn":"National Science Day in India is celebrated on which date, commemorating the discovery of the Raman Effect?","optionAEn":"28 February","optionBEn":"11 May","optionCEn":"14 September","optionDEn":"5 September",
       "explanationEn":"National Science Day is celebrated on 28 February, the day C. V. Raman announced his discovery of the Raman Effect in 1928.",
       "questionTa":"ராமன் விளைவு கண்டுபிடிப்பை நினைவுகூரும் வகையில் இந்தியாவில் தேசிய அறிவியல் தினம் எந்த தேதியில் கொண்டாடப்படுகிறது?","optionATa":"பிப்ரவரி 28","optionBTa":"மே 11","optionCTa":"செப்டம்பர் 14","optionDTa":"செப்டம்பர் 5",
@@ -78,7 +78,7 @@
       "explanationTe":"భారతదేశ జాతీయ చిహ్నం, క్రీ.పూ. 250 నాటి సారనాథ్‌లోని అశోకుని సింహ స్తంభం నుండి తీసుకోబడింది.","statusTe":"machine_assisted_unverified",
       "questionHi":"1950 में अपनाया गया भारतीय राष्ट्रीय प्रतीक किस ऐतिहासिक स्मारक से लिया गया है?","optionAHi":"लाल किला","optionBHi":"सारनाथ में अशोक की सिंह स्तंभ शीर्षिका","optionCHi":"कुतुब मीनार","optionDHi":"सांची स्तूप",
       "explanationHi":"भारत का राष्ट्रीय प्रतीक, लगभग 250 ईसा पूर्व के सारनाथ स्थित अशोक की सिंह स्तंभ शीर्षिका से लिया गया है।","statusHi":"machine_assisted_unverified"},
-    {"id":"q_national_symbols_02","categoryId":"national_symbols","difficulty":"HARD","correctOptionIndex":1,
+    {"id":"q_national_symbols_02","categoryId":"national_symbols","difficulty":"MEDIUM","correctOptionIndex":1,
       "questionEn":"What is Hindi's status under the Indian Constitution?","optionAEn":"The sole national language","optionBEn":"One of the official languages alongside English; no single \"national language\" is declared","optionCEn":"Only a regional language","optionDEn":"Banned in official use",
       "explanationEn":"The Constitution recognises Hindi in Devanagari script as an official language alongside English; it does not declare any single \"national language.\"",
       "questionTa":"இந்திய அரசியலமைப்பில் இந்தியின் அந்தஸ்து என்ன?","optionATa":"ஒரே தேசிய மொழி","optionBTa":"ஆங்கிலத்துடன் இணைந்த அதிகாரப்பூர்வ மொழிகளில் ஒன்று; எந்த மொழியும் \"தேசிய மொழி\"யாக அறிவிக்கப்படவில்லை","optionCTa":"ஒரு பிராந்திய மொழி மட்டுமே","optionDTa":"அதிகாரப்பூர்வ பயன்பாட்டில் தடை",

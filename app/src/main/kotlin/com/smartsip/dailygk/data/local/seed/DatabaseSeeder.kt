@@ -29,7 +29,7 @@ class DatabaseSeeder(private val context: Context, private val db: AppDatabase) 
     companion object {
         private const val TAG = "DatabaseSeeder"
         private const val BASE_PACK_KEY = "base_content"
-        const val BASE_PACK_VERSION = 4
+        const val BASE_PACK_VERSION = 5
         private const val RETIRED_FILE = "retired.json"
         private const val DATASET_DIR = "content_datasets"
         private const val DATASET_PACK_KEY = "wikidata_facts"

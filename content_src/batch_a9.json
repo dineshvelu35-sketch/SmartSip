@@ -638,7 +638,7 @@
   {
    "id": "q_art_culture_a9_06",
    "categoryId": "art_culture",
-   "difficulty": "HARD",
+   "difficulty": "MEDIUM",
    "correctOptionIndex": 2,
    "questionEn": "Pattachitra, a traditional cloth-based scroll painting, belongs mainly to which state?",
    "optionAEn": "Rajasthan",
@@ -1137,7 +1137,7 @@
   {
    "id": "q_important_days_a9_07",
    "categoryId": "important_days",
-   "difficulty": "HARD",
+   "difficulty": "MEDIUM",
    "correctOptionIndex": 3,
    "questionEn": "World Population Day is observed on which date?",
    "optionAEn": "11 June",
@@ -1170,7 +1170,7 @@
   {
    "id": "q_important_days_a9_08",
    "categoryId": "important_days",
-   "difficulty": "HARD",
+   "difficulty": "MEDIUM",
    "correctOptionIndex": 2,
    "questionEn": "World Tourism Day is observed every year on which date?",
    "optionAEn": "27 October",
@@ -1236,7 +1236,7 @@
   {
    "id": "q_important_days_a9_10",
    "categoryId": "important_days",
-   "difficulty": "HARD",
+   "difficulty": "MEDIUM",
    "correctOptionIndex": 2,
    "questionEn": "World Red Cross and Red Crescent Day on 8 May marks the birth anniversary of which founder of the Red Cross movement?",
    "optionAEn": "Swami Vivekananda",
@@ -1471,7 +1471,7 @@
   {
    "id": "q_economics_a9_03",
    "categoryId": "economics",
-   "difficulty": "HARD",
+   "difficulty": "MEDIUM",
    "correctOptionIndex": 3,
    "questionEn": "In which year did India's First Five-Year Plan begin?",
    "optionAEn": "1947",
@@ -1603,7 +1603,7 @@
   {
    "id": "q_economics_a9_07",
    "categoryId": "economics",
-   "difficulty": "HARD",
+   "difficulty": "MEDIUM",
    "correctOptionIndex": 0,
    "questionEn": "Who wrote 'The General Theory of Employment, Interest and Money'?",
    "optionAEn": "John Maynard Keynes",
@@ -1636,7 +1636,7 @@
   {
    "id": "q_economics_a9_08",
    "categoryId": "economics",
-   "difficulty": "HARD",
+   "difficulty": "MEDIUM",
    "correctOptionIndex": 1,
    "questionEn": "In which year was the Indian rupee symbol (₹) officially adopted?",
    "optionAEn": "1947",

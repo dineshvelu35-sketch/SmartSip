@@ -605,7 +605,7 @@
   {
    "id": "q_national_symbols_a10_05",
    "categoryId": "national_symbols",
-   "difficulty": "HARD",
+   "difficulty": "MEDIUM",
    "correctOptionIndex": 2,
    "questionEn": "From which text is the motto 'Satyameva Jayate' taken?",
    "optionAEn": "Bhagavad Gita",
@@ -906,7 +906,7 @@
    "id": "q_national_symbols_a10_14",
    "categoryId": "national_symbols",
    "type": "TRUE_FALSE",
-   "difficulty": "HARD",
+   "difficulty": "MEDIUM",
    "correctOptionIndex": 0,
    "questionEn": "India's national calendar is based on the Saka era.",
    "optionAEn": "True",

@@ -36,6 +36,7 @@ DATASET_CHUNK = 5000
 
 # Loaded by path: `python3 -I` leaves the script's own folder off sys.path.
 import importlib.util as _ilu
+from collections import defaultdict
 
 
 def _load_sibling(name: str):
@@ -46,6 +47,7 @@ def _load_sibling(name: str):
 
 
 dataset_content = _load_sibling("dataset_content")
+BUILD = Path(__file__).resolve().parent.parent / "build"
 
 VALID_DIFFICULTIES = {"EASY", "MEDIUM", "HARD"}
 VALID_QUESTION_TYPES = {"STANDARD_MCQ", "TRUE_FALSE", "PICTURE_MCQ", "RAPID_FIRE"}
@@ -66,6 +68,82 @@ def warn(msg: str) -> None:
 def load_json(path: Path):
     with path.open(encoding="utf-8") as f:
         return json.load(f)
+
+
+def write_audit(shipped: list[dict], pending: list[dict], validation: dict, reasoning: dict, memories: dict, tc) -> None:
+    """docs/content_audit.md: what ships, what waits for translation, and what the checks removed."""
+    levels = ("EASY", "MEDIUM", "HARD")
+    names = {"EASY": "Beginner", "MEDIUM": "Intermediate", "HARD": "Advanced"}
+
+    def source(q: dict) -> str:
+        ref = q.get("sourceReference") or ""
+        if not dataset_content.is_dataset(q):
+            return "SmartSip curated"
+        if q["id"].startswith("q_ds_wdr_"):
+            return "Wikidata reasoning"
+        return ref.split(" (")[0]
+
+    def table(items: list[dict]) -> list[str]:
+        counts: dict = defaultdict(lambda: defaultdict(int))
+        for q in items:
+            if "questionEn" in q:
+                counts[source(q)][q["difficulty"]] += 1
+        rows = ["| Source | " + " | ".join(names[l] for l in levels) + " | Total |", "|---|" + "---:|" * 4]
+        for src in sorted(counts):
+            c = counts[src]
+            rows.append(f"| {src} | " + " | ".join(str(c[l]) for l in levels) + f" | {sum(c.values())} |")
+        tot = {l: sum(c[l] for c in counts.values()) for l in levels}
+        rows.append("| **All** | " + " | ".join(f"**{tot[l]}**" for l in levels) + f" | **{sum(tot.values())}** |")
+        return rows
+
+    lines = [
+        "# SmartSip content audit",
+        "",
+        "Written by `scripts/build_content.py` on every build. Numbers are from the last build.",
+        "",
+        "## Rules",
+        "",
+        "- **Four languages or nothing.** Every question (with all options and the explanation) and every fact in the "
+        "app reads in English, Tamil, Telugu and Hindi. Dataset items still missing a language wait in "
+        "`build/translation_candidates.json` and are not shipped.",
+        "- **Translations** come from Wikidata labels and hand-written sentence templates where possible, otherwise "
+        "from IndicTrans2. A machine translation is used only if it keeps every number, is in the right script, "
+        f"and translating it back to English scores at least {tc.MIN_SCORE} chrF against the source.",
+        "- **Answers** of capital, currency, chemical symbol, author and painter questions are checked against "
+        "Wikidata; a question whose answer disagrees, or where a wrong option is also right, is dropped. The same "
+        "question with different answers in two sources is dropped unless Wikidata settles it. Options that point "
+        "at other options (\"All of the above\", \"A and B\") are dropped because options are shuffled.",
+        "- **Uniqueness**: exact repeats and questions with the same answer and mostly the same words are dropped.",
+        "- **Advanced** needs more than one remembered fact: comparing four close values, ordering four events "
+        "within a few decades, multi-step problems (MMLU-Pro STEM sets, MMLU maths and statistics) or "
+        "university and professional level subjects. Recalling one fact is Intermediate at most, however obscure.",
+        "",
+        "## Questions in the app",
+        "",
+        *table(shipped),
+        "",
+        "## Waiting for translation",
+        "",
+        *table(pending),
+        "",
+        "## Checks",
+        "",
+        *[f"- {k}: {v}" for k, v in sorted(validation.items())],
+        *[f"- Wikidata reasoning questions generated, {k}: {v}" for k, v in sorted(reasoning.items())],
+        "",
+        "## Translation memory",
+        "",
+    ]
+    for lang, memory in memories.items():
+        scores = [e.get("s", 0) for e in memory.values() if e.get("t")]
+        usable = sum(1 for e in memory.values() if tc.usable(e))
+        failed = sum(1 for e in memory.values() if not e.get("t"))
+        median = sorted(scores)[len(scores) // 2] if scores else 0
+        lines.append(f"- {lang}: {len(memory)} texts, {usable} usable, {failed} failed basic checks, "
+                     f"median back-translation score {median}")
+    (ROOT / "docs").mkdir(exist_ok=True)
+    (ROOT / "docs" / "content_audit.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print("wrote docs/content_audit.md")
 
 
 def main() -> int:
@@ -135,8 +213,17 @@ def main() -> int:
     ds = SRC / "datasets"
     qasc_qs, qasc_facts = dataset_content.qasc_questions_and_facts(ds)
     wd_facts, wd_questions, wd_stats = dataset_content.wikidata_content(ds, DAILY_DATASET_FACTS)
+    wdr_questions, wdr_facts, wdr_counts = dataset_content.reasoning_content(ds)
+    wd_facts = wdr_facts + wd_facts
+    aptitude_questions, aptitude_facts = _load_sibling("aptitude_content").aptitude_content()
+    for problem in _load_sibling("check_aptitude").check(aptitude_questions):
+        fail(f"Aptitude: {problem}")
+    wd_facts = aptitude_facts + wd_facts
     dataset_q_lists = {
+        "Aptitude (generated)": aptitude_questions,
+        "Wikidata reasoning": wdr_questions,
         "Wikidata": wd_questions,
+        "MMLU-Pro": dataset_content.mmlu_pro_questions(ds),
         "Open Trivia DB": dataset_content.opentdb_questions(ds),
         "OpenTriviaQA": dataset_content.opentriviaqa_questions(ds),
         "MMLU": dataset_content.mmlu_questions(ds),
@@ -144,6 +231,19 @@ def main() -> int:
         "QASC": qasc_qs,
         "AI4Bharat MILU": dataset_content.milu_questions(ds),
     }
+    # Answer checks against Wikidata, conflicting sources, English-only wording (validate_content.py).
+    validate_content = _load_sibling("validate_content")
+    wd_index = validate_content.wikidata_index(dataset_content._load(ds / "wikidata.json.gz"))
+    checked, validation_report = validate_content.validate([q for qs in dataset_q_lists.values() for q in qs], wd_index)
+    for q in all_questions:  # our own questions: reported, not dropped, so a person decides
+        verdict = validate_content.check_answer(q, wd_index)
+        if verdict:
+            validation_report[f"curated, checked against Wikidata: {verdict}"] = \
+                validation_report.get(f"curated, checked against Wikidata: {verdict}", 0) + 1
+            if verdict != "ok":
+                warn(f"Curated question {q['id']} looks {verdict} per Wikidata: {q['questionEn']}")
+    keep_ids = {q["id"] for q in checked}
+    dataset_q_lists = {name: [q for q in qs if q["id"] in keep_ids] for name, qs in dataset_q_lists.items()}
     # Machine translations of English-only items (scripts/translate_content.py).
     translate_content = _load_sibling("translate_content")
     memories = {lang: translate_content.load_memory(lang) for lang in ("ta", "te", "hi")}
@@ -163,7 +263,9 @@ def main() -> int:
     clean_q = []
     for q in all_questions:
         q.setdefault("type", "STANDARD_MCQ")
-        key = norm(q["questionEn"]) + "|" + str(q.get("imageAssetName", ""))
+        # Generic wording ("Which of these mountains is the highest?") repeats with other options.
+        options = "|".join(sorted(norm(q.get(f"option{L}En") or "") for L in "ABCD"))
+        key = norm(q["questionEn"]) + "|" + str(q.get("imageAssetName", "")) + "|" + options
         if key in seen_q:
             dropped.append(("question", q["id"])); continue
         seen_q.add(key)
@@ -224,12 +326,13 @@ def main() -> int:
     for q in all_questions:
         w, ans = words(q["questionEn"]), correct_answer(q)
         group = "TF" if ans is None else ans
-        from_wd = q["id"].startswith("q_ds_wd_")
+        generated = ("q_ds_wd", "q_reasoning_gen_")
+        family = next((g for g in generated if q["id"].startswith(g)), None)
         threshold = 0.5 if ans is None else 0.3
         seen_peer, clash = set(), None
         for token in w:
             for pid, pw in index[(group, token)]:
-                if pid in seen_peer or (from_wd and pid.startswith("q_ds_wd_")):
+                if pid in seen_peer or (family and pid.startswith(family)):
                     continue  # template questions about different items only look alike
                 seen_peer.add(pid)
                 if len(w & pw) / max(1, len(w | pw)) >= threshold and frozenset((pid, q["id"])) not in distinct_fact_pairs:
@@ -269,6 +372,29 @@ def main() -> int:
         seen_text.add(key)
         seen_ids.add(f["id"])
         dataset_facts.append(f)
+    # ---- 2d. Four languages or nothing ----
+    # Every question and fact in the app must read fully in English, Tamil, Telugu and Hindi.
+    # Dataset items still missing a language are listed for translate_content.py and left out.
+    def complete(item: dict) -> bool:
+        field = "question" if "questionEn" in item else "text"
+        return all((item.get(f"{field}{L}") or "").strip() for L in ("Ta", "Te", "Hi"))
+
+    BUILD.mkdir(exist_ok=True)
+    candidates = [{k: v for k, v in it.items() if not k.startswith("_")}
+                  for it in all_questions + dataset_facts
+                  if dataset_content.is_dataset(it) and not complete(it) and not it.get("_englishOnly")
+                  and not it["id"].startswith("fact_q_")]
+    with (BUILD / "translation_candidates.json").open("w", encoding="utf-8") as fh:
+        json.dump(candidates, fh, ensure_ascii=False, separators=(",", ":"))
+    gate = defaultdict(int)
+    for it in all_questions + dataset_facts:
+        if dataset_content.is_dataset(it) and not complete(it):
+            gate["English-only wording" if it.get("_englishOnly") else "not yet translated"] += 1
+    all_questions = [q for q in all_questions if not dataset_content.is_dataset(q) or complete(q)]
+    dataset_facts = [f for f in dataset_facts if complete(f)]
+    for q in all_questions:
+        q.pop("_englishOnly", None)
+    print(f"Left out until translated: {dict(gate)} ({len(candidates)} listed in build/translation_candidates.json)")
     print(f"Machine translations applied: {translated} item-languages "
           f"(memory sizes: {', '.join(f'{k} {len(v)}' for k, v in memories.items())})")
     if dropped:
@@ -423,7 +549,7 @@ def main() -> int:
     print(f"   by difficulty     : {dict(sorted(by_diff.items()))}")
     full = sum(1 for f in dataset_facts if f.get("textTa") and f.get("textTe") and f.get("textHi"))
     print(f"Wikidata facts       : {len(dataset_facts)}  (all four languages: {full}; daily: "
-          f"{sum(1 for f in dataset_facts if f['isDailyFact'])})")
+          f"{sum(1 for f in dataset_facts if f.get('isDailyFact'))})")
     for t, c in sorted(wd_stats.items()):
         print(f"   - {t:22s}: {c}")
     kept_ids = {q["id"] for q in all_questions}
@@ -441,6 +567,10 @@ def main() -> int:
     if missing_cat_q:
         warn(f"Categories with zero questions: {sorted(missing_cat_q)}")
     print(f"Categories with >=1 question: {len(cats_with_q)}/{len(category_ids)}")
+    for it in all_questions + dataset_facts:
+        if it.get("categoryId") not in category_ids:
+            fail(f"'{it['id']}' has unknown category '{it.get('categoryId')}'")
+    write_audit(all_questions, candidates, validation_report, wdr_counts, memories, translate_content)
 
     if warnings:
         print("\nWarnings:")
