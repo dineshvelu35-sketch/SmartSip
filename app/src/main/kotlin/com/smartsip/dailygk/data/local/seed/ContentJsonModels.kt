@@ -26,7 +26,7 @@ data class CategoryJson(
 data class FactJson(
     val id: String,
     val categoryId: String,
-    val isDailyFact: Boolean,
+    val isDailyFact: Boolean = false,
     val dayOfYear: Int? = null,
     val difficulty: String = "EASY",
     val sourceReference: String? = null,

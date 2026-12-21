@@ -504,6 +504,22 @@ def main() -> int:
             chunk = [{k: v for k, v in it.items() if v is not None} for it in items[n:n + DATASET_CHUNK]]
             with (DATASET_ASSETS / f"{prefix}_{n // DATASET_CHUNK + 1:03d}.json").open("w", encoding="utf-8") as fh:
                 json.dump(chunk, fh, ensure_ascii=False, separators=(",", ":"))
+    # Fields the app's JSON models require (ContentJsonModels.kt); a missing one stops the import.
+    for f in dataset_facts:
+        f.setdefault("isDailyFact", False)
+    required = {"facts": ("id", "categoryId", "isDailyFact", "textEn"),
+                "questions": ("id", "categoryId", "correctOptionIndex", "questionEn",
+                              "optionAEn", "optionBEn", "optionCEn", "optionDEn")}
+    for kind, items in (("facts", all_facts + dataset_facts), ("questions", all_questions)):
+        for it in items:
+            missing = [k for k in required[kind] if it.get(k) is None]
+            if missing:
+                fail(f"{kind[:-1]} '{it.get('id')}' lacks {missing}")
+    if errors:
+        print("VALIDATION FAILED:")
+        for e in errors:
+            print("  -", e)
+        return 1
     write_chunks("questions_ds", dataset_questions)
     write_chunks("facts_ds", dataset_facts)
     if dataset_facts or dataset_questions:
