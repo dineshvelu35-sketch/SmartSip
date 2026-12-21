@@ -1,6 +1,15 @@
 package com.smartsip.dailygk.ui.screens.calendar
 
 import androidx.compose.foundation.background
+import java.time.format.FormatStyle
+import java.time.format.DateTimeFormatter
+import java.time.DayOfWeek
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,10 +18,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -92,42 +98,30 @@ fun CalendarScreen(container: AppContainer, onBack: () -> Unit) {
                 )
                 IconButton(onClick = { month = month.plusMonths(1) }) { Icon(Icons.Filled.ChevronRight, contentDescription = null) }
             }
-            val lead = month.atDay(1).dayOfWeek.value % 7 // Sunday-first grid
-            val cells = List(lead) { null } + (1..month.lengthOfMonth()).map { month.atDay(it) }
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(7),
-                modifier = Modifier.fillMaxWidth().height7(cells.size),
-                userScrollEnabled = false,
-            ) {
-                items(cells.size) { i ->
-                    val d = cells[i]
-                    if (d == null) Box(Modifier.aspectRatio(1f)) else {
-                        val learned = d.toString() in learnedDays
-                        val isSel = d == selected
-                        Box(
-                            Modifier.aspectRatio(1f).padding(2.dp)
-                                .background(
-                                    when {
-                                        isSel -> MaterialTheme.colorScheme.primary
-                                        learned -> MaterialTheme.colorScheme.tertiaryContainer
-                                        else -> MaterialTheme.colorScheme.surface
-                                    }, CircleShape,
-                                )
-                                .clickable { selected = d },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                // Learned days also get a check mark so state is not conveyed by colour alone.
-                                if (learned) "${d.dayOfMonth}✓" else "${d.dayOfMonth}",
-                                style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center,
-                                color = if (isSel) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-                            )
-                        }
-                    }
-                }
+            MonthGrid(
+                month = month,
+                today = today,
+                selected = selected,
+                learnedDays = learnedDays,
+                locale = localeForMonth,
+                onSelect = { selected = it },
+            )
+            Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(8.dp).background(MaterialTheme.colorScheme.tertiary, CircleShape))
+                Text(
+                    stringResource(R.string.calendar_learned_legend),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 6.dp),
+                )
             }
 
-            Text(selected.toString(), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 12.dp))
+            Text(
+                selected.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(localeForMonth)),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(top = 16.dp),
+            )
             fact?.let {
                 Card(Modifier.fillMaxWidth().padding(top = 8.dp)) { Text(it.textFor(language), modifier = Modifier.padding(16.dp)) }
             }
@@ -136,7 +130,8 @@ fun CalendarScreen(container: AppContainer, onBack: () -> Unit) {
                 events.forEach { e ->
                     Card(Modifier.fillMaxWidth().padding(top = 8.dp)) {
                         Column(Modifier.padding(16.dp)) {
-                            Text("${e.year ?: ""} · ${e.titleFor(language)}", fontWeight = FontWeight.Bold)
+                            e.year?.let { Text(it.toString(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary) }
+                            Text(e.titleFor(language), fontWeight = FontWeight.Bold)
                             Text(e.descriptionFor(language), style = MaterialTheme.typography.bodySmall)
                         }
                     }
@@ -146,7 +141,97 @@ fun CalendarScreen(container: AppContainer, onBack: () -> Unit) {
     }
 }
 
-private fun Modifier.height7(cellCount: Int): Modifier {
-    val rows = (cellCount + 6) / 7
-    return this.then(Modifier.height((rows * 48).dp))
+/**
+ * Seven equal columns that always span the screen width; each day is a square cell, so the
+ * month fits on any phone and at any of the app's font sizes (no fixed row height to clip).
+ */
+@Composable
+private fun MonthGrid(
+    month: YearMonth,
+    today: LocalDate,
+    selected: LocalDate,
+    learnedDays: Set<String>,
+    locale: Locale,
+    onSelect: (LocalDate) -> Unit,
+) {
+    val firstDay = DayOfWeek.SUNDAY
+    val weekDays = (0 until 7).map { firstDay.plus(it.toLong()) }
+    val lead = (month.atDay(1).dayOfWeek.value - firstDay.value + 7) % 7
+    val cells: List<LocalDate?> = List(lead) { null } + (1..month.lengthOfMonth()).map { month.atDay(it) }
+    // English short names ("Sun") fit; Tamil, Telugu and Hindi short names don't, so use one letter.
+    val style = if (locale.language == "en") TextStyle.SHORT else TextStyle.NARROW
+
+    Column(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth()) {
+            weekDays.forEach { day ->
+                Text(
+                    day.getDisplayName(style, locale),
+                    modifier = Modifier.weight(1f).padding(vertical = 4.dp),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Clip,
+                )
+            }
+        }
+        cells.chunked(7).forEach { week ->
+            Row(Modifier.fillMaxWidth()) {
+                (0 until 7).forEach { i ->
+                    val d = week.getOrNull(i)
+                    Box(Modifier.weight(1f).aspectRatio(1f).padding(2.dp), contentAlignment = Alignment.Center) {
+                        if (d != null) DayCell(d, d == today, d == selected, d.toString() in learnedDays, d.isAfter(today), locale, onSelect)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DayCell(
+    date: LocalDate,
+    isToday: Boolean,
+    isSelected: Boolean,
+    learned: Boolean,
+    isFuture: Boolean,
+    locale: Locale,
+    onSelect: (LocalDate) -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val label = date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(locale))
+    val description = if (learned) stringResource(R.string.calendar_learned_day, label) else label
+    Box(
+        Modifier
+            .fillMaxSize()
+            .clip(CircleShape)
+            .background(if (isSelected) colors.primary else androidx.compose.ui.graphics.Color.Transparent)
+            .then(if (isToday && !isSelected) Modifier.border(1.5.dp, colors.primary, CircleShape) else Modifier)
+            .clickable { onSelect(date) }
+            .semantics(mergeDescendants = true) { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            date.dayOfMonth.toString(),
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = if (isToday || isSelected) FontWeight.Bold else FontWeight.Normal,
+            color = when {
+                isSelected -> colors.onPrimary
+                isFuture -> colors.onSurface.copy(alpha = 0.45f)
+                else -> colors.onSurface
+            },
+            maxLines = 1,
+            softWrap = false,
+        )
+        if (learned) {
+            // A dot under the number rather than a check mark beside it, which didn't fit.
+            Box(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 5.dp)
+                    .size(5.dp)
+                    .background(if (isSelected) colors.onPrimary else colors.tertiary, CircleShape),
+            )
+        }
+    }
 }

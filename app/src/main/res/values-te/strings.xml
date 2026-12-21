@@ -180,6 +180,8 @@
     <string name="revision_weak_categories">బలహీన వర్గాలు</string>
     <string name="revision_empty_state">ప్రస్తుతం పునశ్చరణకు ఏమీ లేదు — బాగుంది!</string>
     <string name="knowledge_calendar_title">నాలెడ్జ్ క్యాలెండర్</string>
+    <string name="calendar_learned_legend">మీరు ఏదైనా నేర్చుకున్న రోజులు</string>
+    <string name="calendar_learned_day">%1$s, నేర్చుకున్నారు</string>
     <string name="on_this_day_title">ఈ రోజున</string>
     <string name="search_title">శోధన</string>
     <string name="search_recent">ఇటీవలి శోధనలు</string>

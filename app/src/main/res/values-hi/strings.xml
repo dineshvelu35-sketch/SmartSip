@@ -180,6 +180,8 @@
     <string name="revision_weak_categories">कमज़ोर श्रेणियाँ</string>
     <string name="revision_empty_state">अभी दोहराने के लिए कुछ नहीं — बहुत बढ़िया!</string>
     <string name="knowledge_calendar_title">ज्ञान कैलेंडर</string>
+    <string name="calendar_learned_legend">जिन दिनों आपने कुछ सीखा</string>
+    <string name="calendar_learned_day">%1$s, सीखा</string>
     <string name="on_this_day_title">इस दिन</string>
     <string name="search_title">खोज</string>
     <string name="search_recent">हाल की खोजें</string>

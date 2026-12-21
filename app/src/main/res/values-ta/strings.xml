@@ -180,6 +180,8 @@
     <string name="revision_weak_categories">பலவீனமான பிரிவுகள்</string>
     <string name="revision_empty_state">இப்போது மீள்பார்வைக்கு எதுவும் இல்லை — சிறப்பு!</string>
     <string name="knowledge_calendar_title">அறிவு நாட்காட்டி</string>
+    <string name="calendar_learned_legend">நீங்கள் ஏதேனும் கற்ற நாட்கள்</string>
+    <string name="calendar_learned_day">%1$s, கற்றது</string>
     <string name="on_this_day_title">இந்த நாளில்</string>
     <string name="search_title">தேடல்</string>
     <string name="search_recent">சமீபத்திய தேடல்கள்</string>

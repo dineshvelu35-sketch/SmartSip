@@ -215,6 +215,8 @@
 
     <!-- Calendar / On this day -->
     <string name="knowledge_calendar_title">Knowledge Calendar</string>
+    <string name="calendar_learned_legend">Days you learned something</string>
+    <string name="calendar_learned_day">%1$s, learned</string>
     <string name="on_this_day_title">On This Day</string>
 
     <!-- Search -->

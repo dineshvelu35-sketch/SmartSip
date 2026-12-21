@@ -178,6 +178,8 @@ revision_upcoming,Upcoming revisions,வரவிருக்கும் மீ
 revision_weak_categories,Weak categories,பலவீனமான பிரிவுகள்,బలహీన వర్గాలు,कमज़ोर श्रेणियाँ,machine_assisted_unverified,
 revision_empty_state,Nothing to revise right now — nice work!,இப்போது மீள்பார்வைக்கு எதுவும் இல்லை — சிறப்பு!,ప్రస్తుతం పునశ్చరణకు ఏమీ లేదు — బాగుంది!,अभी दोहराने के लिए कुछ नहीं — बहुत बढ़िया!,machine_assisted_unverified,
 knowledge_calendar_title,Knowledge Calendar,அறிவு நாட்காட்டி,నాలెడ్జ్ క్యాలెండర్,ज्ञान कैलेंडर,machine_assisted_unverified,
+calendar_learned_legend,Days you learned something,நீங்கள் ஏதேனும் கற்ற நாட்கள்,మీరు ఏదైనా నేర్చుకున్న రోజులు,जिन दिनों आपने कुछ सीखा,machine_assisted_unverified,
+calendar_learned_day,"%1$s, learned","%1$s, கற்றது","%1$s, నేర్చుకున్నారు","%1$s, सीखा",machine_assisted_unverified,
 on_this_day_title,On This Day,இந்த நாளில்,ఈ రోజున,इस दिन,machine_assisted_unverified,
 search_title,Search,தேடல்,శోధన,खोज,machine_assisted_unverified,
 search_recent,Recent searches,சமீபத்திய தேடல்கள்,ఇటీవలి శోధనలు,हाल की खोजें,machine_assisted_unverified,
