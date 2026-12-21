@@ -17,7 +17,7 @@ import hashlib
 import json
 import random
 import re
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
 OTDB_SOURCE = "Open Trivia DB (opentdb.com), CC BY-SA 4.0"
@@ -514,6 +514,7 @@ def is_dataset(item: dict) -> bool:
 
 
 _norm = lambda t: re.sub(r"[^a-z0-9]+", " ", t.lower()).strip()
+_unorm = lambda t: " ".join(re.findall(r"\w+", t.lower()))  # any script
 
 
 def _mcq(prefix: str, category: str, difficulty: str, text: str, options: list[str], correct: str,
@@ -784,3 +785,232 @@ def facts_from_questions(questions: list[dict]) -> list[dict]:
         if fact.get("textEn"):
             out.append(fact)
     return out
+
+
+# ---------------------------------------------------------------------------------------------
+# Advanced questions: comparisons, chronology and two-step questions built from Wikidata.
+#
+# A single-fact recall question ("What is the capital of Bhutan?") is Intermediate at most, however
+# obscure the subject. Advanced questions need more than one fact and a step of reasoning:
+#   - compare four measured things (longest river, highest mountain...) whose values are close;
+#   - order four dated events that fall within a few decades of each other;
+#   - chain two facts (the capital of the country a city is in).
+# Every entity needs a label in all four languages, so these questions are never English-only.
+# ---------------------------------------------------------------------------------------------
+LANGS = ("en", "ta", "te", "hi")
+
+# table: (value column, unit per language, divisor, category, question per language, min sitelinks)
+MEASURES = {
+    "river_length": ("metres", {"en": "km", "ta": "கி.மீ.", "te": "కి.మీ.", "hi": "किमी"}, 1000, "geography",
+                     {"en": "Which of these rivers is the longest?", "ta": "இவற்றுள் மிக நீளமான ஆறு எது?",
+                      "te": "వీటిలో అత్యంత పొడవైన నది ఏది?", "hi": "इनमें से सबसे लंबी नदी कौन-सी है?"}, 30),
+    "mountain_elevation": ("metres", {"en": "m", "ta": "மீ.", "te": "మీ.", "hi": "मी"}, 1, "geography",
+                           {"en": "Which of these mountains is the highest?", "ta": "இவற்றுள் மிக உயரமான மலை எது?",
+                            "te": "వీటిలో అత్యంత ఎత్తైన పర్వతం ఏది?", "hi": "इनमें से सबसे ऊँचा पर्वत कौन-सा है?"}, 30),
+    "island_area": ("km2", {"en": "km²", "ta": "ச.கி.மீ.", "te": "చ.కి.మీ.", "hi": "वर्ग किमी"}, 1, "geography",
+                    {"en": "Which of these islands has the largest area?", "ta": "இவற்றுள் பரப்பளவில் மிகப் பெரிய தீவு எது?",
+                     "te": "వీటిలో అత్యధిక విస్తీర్ణం గల ద్వీపం ఏది?", "hi": "इनमें से किस द्वीप का क्षेत्रफल सबसे अधिक है?"}, 30),
+    "building_height": ("metres", {"en": "m", "ta": "மீ.", "te": "మీ.", "hi": "मी"}, 1, "science_tech",
+                        {"en": "Which of these buildings is the tallest?", "ta": "இவற்றுள் மிக உயரமான கட்டடம் எது?",
+                         "te": "వీటిలో అత్యంత ఎత్తైన భవనం ఏది?", "hi": "इनमें से सबसे ऊँची इमारत कौन-सी है?"}, 15),
+}
+MEASURE_FACT = {"en": "{list}. The {adj} is {ans}.", "ta": "{list}. இவற்றுள் {adj}: {ans}.",
+                "te": "{list}. వీటిలో {adj}: {ans}.", "hi": "{list}। इनमें {adj}: {ans}।"}
+MEASURE_ADJ = {
+    "river_length": {"en": "longest", "ta": "மிக நீளமானது", "te": "అత్యంత పొడవైనది", "hi": "सबसे लंबी"},
+    "mountain_elevation": {"en": "highest", "ta": "மிக உயரமானது", "te": "అత్యంత ఎత్తైనది", "hi": "सबसे ऊँचा"},
+    "island_area": {"en": "largest", "ta": "மிகப் பெரியது", "te": "అతి పెద్దది", "hi": "सबसे बड़ा"},
+    "building_height": {"en": "tallest", "ta": "மிக உயரமானது", "te": "అత్యంత ఎత్తైనది", "hi": "सबसे ऊँची"},
+}
+
+# table: (category, question per language, min sitelinks)
+FIRSTS = {
+    "battle_year": ("world_history", {"en": "Which of these battles was fought first?", "ta": "இவற்றுள் முதலில் நடைபெற்ற போர் எது?",
+                                      "te": "వీటిలో మొదట జరిగిన యుద్ధం ఏది?", "hi": "इनमें से कौन-सा युद्ध सबसे पहले हुआ?"}, 40),
+    "spacecraft_launch": ("space_astronomy", {"en": "Which of these spacecraft was launched first?",
+                                              "ta": "இவற்றுள் முதலில் ஏவப்பட்ட விண்கலம் எது?",
+                                              "te": "వీటిలో మొదట ప్రయోగించిన అంతరిక్ష నౌక ఏది?",
+                                              "hi": "इनमें से कौन-सा अंतरिक्ष यान सबसे पहले प्रक्षेपित हुआ?"}, 25),
+    "element_discovery": ("chemistry", {"en": "Which of these elements was discovered first?",
+                                        "ta": "இவற்றுள் முதலில் கண்டுபிடிக்கப்பட்ட தனிமம் எது?",
+                                        "te": "వీటిలో మొదట కనుగొన్న మూలకం ఏది?", "hi": "इनमें से किस तत्व की खोज सबसे पहले हुई?"}, 0),
+    "university_founded": ("world_gk", {"en": "Which of these universities is the oldest?",
+                                        "ta": "இவற்றுள் மிகப் பழமையான பல்கலைக்கழகம் எது?",
+                                        "te": "వీటిలో అత్యంత పురాతన విశ్వవిద్యాలయం ఏది?",
+                                        "hi": "इनमें से सबसे पुराना विश्वविद्यालय कौन-सा है?"}, 40),
+    "company_founded": ("economics", {"en": "Which of these companies was founded first?",
+                                      "ta": "இவற்றுள் முதலில் நிறுவப்பட்ட நிறுவனம் எது?",
+                                      "te": "వీటిలో మొదట స్థాపించిన సంస్థ ఏది?", "hi": "इनमें से कौन-सी कंपनी सबसे पहले स्थापित हुई?"}, 40),
+    "nobel_laureate": ("world_gk", {"en": "Which of these people received a Nobel Prize first?",
+                                    "ta": "இவர்களுள் முதலில் நோபல் பரிசு பெற்றவர் யார்?",
+                                    "te": "వీరిలో మొదట నోబెల్ బహుమతి పొందినది ఎవరు?",
+                                    "hi": "इनमें से किसे सबसे पहले नोबेल पुरस्कार मिला?"}, 60),
+}
+FIRST_FACT = {"en": "{list}. The earliest is {ans}.", "ta": "{list}. இவற்றுள் முதலாவது: {ans}.",
+              "te": "{list}. వీటిలో మొదటిది: {ans}.", "hi": "{list}। इनमें सबसे पहले: {ans}।"}
+
+TWO_STEP = {
+    "capital": ({"en": "What is the capital of the country in which {x} is located?",
+                 "ta": "{x} அமைந்துள்ள நாட்டின் தலைநகரம் எது?", "te": "{x} ఉన్న దేశ రాజధాని ఏది?",
+                 "hi": "{x} जिस देश में है, उसकी राजधानी क्या है?"},
+                {"en": "{x} is in {country}, whose capital is {ans}.", "ta": "{x} {country} நாட்டில் உள்ளது; அதன் தலைநகரம் {ans}.",
+                 "te": "{x} {country}లో ఉంది; దాని రాజధాని {ans}.", "hi": "{x} {country} में है, जिसकी राजधानी {ans} है।"}),
+    "currency": ({"en": "Which currency is used in the country in which {x} is located?",
+                  "ta": "{x} அமைந்துள்ள நாட்டின் நாணயம் எது?", "te": "{x} ఉన్న దేశ కరెన్సీ ఏది?",
+                  "hi": "{x} जिस देश में है, वहाँ की मुद्रा क्या है?"},
+                 {"en": "{x} is in {country}, whose currency is the {ans}.", "ta": "{x} {country} நாட்டில் உள்ளது; அதன் நாணயம் {ans}.",
+                  "te": "{x} {country}లో ఉంది; దాని కరెన్సీ {ans}.", "hi": "{x} {country} में है, जिसकी मुद्रा {ans} है।"}),
+}
+
+
+def _fmt_num(v: float) -> str:
+    return f"{v:,.0f}" if v >= 10 else f"{v:,.1f}"
+
+
+def reasoning_content(datasets: Path) -> tuple[list[dict], list[dict], dict]:
+    """(questions, facts, counts per kind) for the Advanced comparison, chronology and two-step questions."""
+    raw = _load(datasets / "wikidata.json.gz")
+    if not raw:
+        return [], [], {}
+    labels, tables = raw["labels"], raw["tables"]
+
+    def names(eid: str) -> dict | None:
+        """Labels per language; English required. Missing languages are filled by machine
+        translation later (translate_content.py), or the item is left out of the app."""
+        got = {lang: n for lang in LANGS if (n := labels.get(eid, {}).get(lang)) and not (n.startswith("Q") and n[1:].isdigit())}
+        return got if "en" in got else None
+
+    def single(table: str, col: str, floor: int) -> dict:
+        """item -> (value, sitelinks, names) for items with exactly one value and labels in every language."""
+        values, sl = defaultdict(set), {}
+        for row in tables.get(table, []):
+            if row.get(col) is not None:
+                values[row["item"]].add(row[col])
+                sl[row["item"]] = max(sl.get(row["item"], 0), int(row.get("sl", 0)))
+        out = {}
+        for item, vs in values.items():
+            if len(vs) == 1 and sl[item] >= floor and (n := names(item)):
+                out[item] = (next(iter(vs)), sl[item], n)
+        # Two items sharing an English label can't be told apart in a question.
+        seen = defaultdict(list)
+        for item, (_, _, n) in out.items():
+            seen[_norm(n["en"])].append(item)
+        return {i: v for i, v in out.items() if len(seen[_norm(v[2]["en"])]) == 1}
+
+    questions, facts, counts = [], [], defaultdict(int)
+
+    def emit(kind: str, category: str, q_texts: dict, answer: dict, others: list[dict], fact_texts: dict,
+             difficulty: str = "HARD"):
+        fact_texts = {lang: t for lang, t in fact_texts.items() if t is not None}
+        q = _mcq("wdr", category, difficulty, q_texts["en"], [answer["en"]] + [o["en"] for o in others], answer["en"],
+                 WD_SOURCE, explanation=fact_texts["en"])
+        if not q:
+            return
+        order = [q[f"option{L}En"] for L in "ABCD"]
+        for lang in ("ta", "te", "hi"):
+            if lang not in fact_texts or lang not in q_texts:
+                continue  # some label missing: the whole item goes to machine translation
+            localized = dict(zip([answer["en"]] + [o["en"] for o in others], [answer[lang]] + [o[lang] for o in others]))
+            opts = [localized[o] for o in order]
+            if len({_unorm(o) for o in opts}) != 4:
+                continue
+            L = lang.capitalize()
+            q[f"question{L}"] = q_texts[lang]
+            for letter, o in zip("ABCD", opts):
+                q[f"option{letter}{L}"] = o
+            q[f"explanation{L}"] = fact_texts[lang]
+        questions.append(q)
+        facts.append({"id": "fact_wdr_" + q["id"][len("q_ds_wdr_"):], "categoryId": category, "difficulty": difficulty,
+                      "sourceReference": WD_SOURCE,
+                      **{f"text{lang.capitalize()}": fact_texts[lang] for lang in fact_texts}})
+        counts[kind] += 1
+
+    # 1. Which is the longest / highest / largest / tallest of four, with close values.
+    for table, (col, unit, div, category, q_texts, floor) in MEASURES.items():
+        items = single(table, col, floor)
+        ranked = sorted(((float(v) / div, n) for v, _, n in items.values()), key=lambda x: -x[0])
+        rnd = random.Random(table)
+        used = Counter()
+        for i in range(len(ranked) - 3):
+            top, rest = ranked[i], ranked[i + 1:i + 12]
+            # The winner must lead by 3-25%: close enough to need knowledge, far enough that
+            # differences between sources can't flip the answer (5% for rivers, often disputed).
+            min_gap = 1.05 if table == "river_length" else 1.03
+            pool = [r for r in rest if top[0] / max(r[0], 1e-9) >= min_gap and top[0] / max(r[0], 1e-9) <= 1.25
+                    and used[r[1]["en"]] < 2]
+            if len(pool) < 3 or used[top[1]["en"]] >= 2:
+                continue
+            others = rnd.sample(pool, 3)
+            group = [top] + others
+            for g in group:
+                used[g[1]["en"]] += 1
+            langs = [lang for lang in LANGS if all(lang in g[1] for g in group)]
+            listing = {lang: ", ".join(f"{n[lang]} ({_fmt_num(v)} {unit[lang]})" for v, n in sorted(group, key=lambda x: x[1]["en"]))
+                       for lang in langs}
+            fact_texts = {lang: MEASURE_FACT[lang].format(list=listing[lang], adj=MEASURE_ADJ[table][lang], ans=top[1][lang])
+                          for lang in langs}
+            emit("compare", category, q_texts, top[1], [o[1] for o in others], fact_texts)
+
+    # 2. Which came first, among four events within a few decades of each other.
+    for table, (category, q_texts, floor) in FIRSTS.items():
+        items = single(table, "year", floor)
+        dated = sorted(((int(v), n) for v, _, n in items.values() if str(v).lstrip("-").isdigit()), key=lambda x: x[0])
+        rnd = random.Random(table)
+        used = Counter()
+        for i in range(len(dated) - 3):
+            first = dated[i]
+            pool = [d for d in dated[i + 1:i + 40] if 1 <= d[0] - first[0] <= 40 and used[d[1]["en"]] < 2]
+            if len(pool) < 3 or used[first[1]["en"]] >= 2:
+                continue
+            others = rnd.sample(pool, 3)
+            group = [first] + others
+            for g in group:
+                used[g[1]["en"]] += 1
+            langs = [lang for lang in LANGS if all(lang in g[1] for g in group)]
+            listing = {lang: ", ".join(f"{n[lang]} ({y})" for y, n in sorted(group, key=lambda x: x[1]["en"])) for lang in langs}
+            fact_texts = {lang: FIRST_FACT[lang].format(list=listing[lang], ans=first[1][lang]) for lang in langs}
+            emit("chronology", category, q_texts, first[1], [o[1] for o in others], fact_texts)
+
+    # 3. Two steps: place -> country -> capital or currency.
+    capital = {i: v for i, v in single("country_capital", "capital", 0).items()}
+    currency = {i: v for i, v in single("country_currency", "currency", 0).items()}
+    continent = {i: v[0] for i, v in single("country_continent", "continent", 0).items()}
+    country_names = {i: n for i in set(capital) | set(currency) if (n := names(i))}
+    target_names = {}
+    for table in (capital, currency):
+        for _, (v, _, _) in table.items():
+            target_names[v] = names(v)
+    capital_ids = {v for v, _, _ in capital.values()}
+    for kind, table in (("capital", capital), ("currency", currency)):
+        q_fmt, fact_fmt = TWO_STEP[kind]
+        by_continent = defaultdict(set)
+        for c, (v, _, _) in table.items():
+            if target_names.get(v):
+                by_continent[continent.get(c)].add(v)
+        shared = Counter(v for v, _, _ in table.values())  # e.g. the euro: shared answers make easy guesses
+        for source, floor in (("city_country", 60), ("unesco_site", 60)):
+            places = single(source, "country", floor)
+            for place, (country, _, pn) in places.items():
+                if country not in table or country not in country_names:
+                    continue
+                ans = table[country][0]
+                if kind == "capital" and place in capital_ids:
+                    continue  # the place is itself a capital: one step, not two
+                if kind == "currency" and shared[ans] > 3:
+                    continue
+                if not target_names.get(ans):
+                    continue
+                rnd = random.Random(place + kind)
+                near = sorted(by_continent.get(continent.get(country), set()) - {ans})
+                far = sorted({v for vs in by_continent.values() for v in vs} - {ans} - set(near))
+                pool = near if len(near) >= 3 else near + far
+                if len(pool) < 3:
+                    continue
+                others = [target_names[v] for v in rnd.sample(pool, 3)]
+                cn = country_names[country]
+                langs = [lang for lang in LANGS if all(lang in n for n in [pn, cn, target_names[ans]] + others)]
+                q_texts = {lang: q_fmt[lang].format(x=pn[lang]) for lang in langs}
+                fact_texts = {lang: fact_fmt[lang].format(x=pn[lang], country=cn[lang], ans=target_names[ans][lang]) for lang in langs}
+                # Two steps, but both are usually well known: Intermediate, not Advanced.
+                emit(f"two-step {kind}", "world_gk", q_texts, target_names[ans], others, fact_texts, "MEDIUM")
+    return questions, facts, dict(counts)

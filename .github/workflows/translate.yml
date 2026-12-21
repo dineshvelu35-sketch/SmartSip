@@ -1,6 +1,7 @@
 name: Translate content
 
-# Manual only. Translates English-only dataset questions and facts with IndicTrans2 and pushes
+# Manual only. Translates English-only dataset questions and facts with IndicTrans2, scores each
+# translation by translating it back to English, and pushes
 # the updated translation memory (content_src/translations/) to the 'translations-import'
 # branch. Run it again to continue where the last run stopped.
 on:
@@ -15,6 +16,9 @@ on:
       minutes:
         description: "Translation time per job, in minutes (max 320)"
         default: "300"
+      limit:
+        description: "Texts per job, 0 = all (use a small number for a trial run)"
+        default: "0"
 
 permissions:
   contents: write
@@ -30,6 +34,11 @@ jobs:
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
     steps:
+      - name: Check the Hugging Face token
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          [ -n "$HF_TOKEN" ] || { echo "::error::HF_TOKEN secret is empty. Accept the terms of ai4bharat/indictrans2-en-indic-dist-200M and ai4bharat/indictrans2-indic-en-dist-200M, then add the token as a repository secret."; exit 1; }
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
@@ -69,6 +78,9 @@ jobs:
         with:
           path: ~/.cache/huggingface
           key: indictrans2-en-indic-dist-200M
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
       - name: Install
         run: |
           pip install --quiet torch==2.4.1 --index-url https://download.pytorch.org/whl/cpu
@@ -79,7 +91,7 @@ jobs:
         run: |
           m=${{ inputs.minutes }}; [ "$m" -gt 320 ] && m=320
           python3 scripts/translate_content.py translate ${{ matrix.lang }} pending_${{ matrix.lang }}.json \
-            part_${{ matrix.part }}.jsonl --shard ${{ matrix.shard }} --minutes $m
+            part_${{ matrix.part }}.jsonl --shard ${{ matrix.shard }} --minutes $m --limit ${{ inputs.limit }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -257,6 +257,7 @@ HF_DATASETS = {
     "arc": ("allenai/ai2_arc", {"ARC-Easy", "ARC-Challenge"}, None, "CC BY-SA 4.0"),
     "qasc": ("allenai/qasc", None, {"train", "validation"}, "CC BY 4.0"),
     "milu": ("ai4bharat/MILU", None, None, "CC BY 4.0"),
+    "mmlu_pro": ("TIGER-Lab/MMLU-Pro", None, {"test", "validation"}, "MIT"),
 }
 MILU_LANGS = ("english", "tamil", "telugu", "hindi")
 
