@@ -11,6 +11,9 @@ val SuccessGreen = Color(0xFF10B981)
 val ErrorRed = Color(0xFFEF4444)
 
 val LightBackground = Color(0xFFF8FAFC)
+// A step darker than the background, so tiles and cards that use surfaceVariant (achievement and
+// passport tiles, the calendar's fact card) are visible in Light mode instead of blending in.
+val LightSurfaceVariant = Color(0xFFE9ECF3)
 val LightCard = Color(0xFFFFFFFF)
 val LightTextPrimary = Color(0xFF0F172A)
 val LightTextSecondary = Color(0xFF64748B)
