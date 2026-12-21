@@ -77,7 +77,6 @@ fun SettingsScreen(
     val sound by prefs.soundEnabled.collectAsState(initial = true)
     val haptics by prefs.hapticsEnabled.collectAsState(initial = true)
     val tts by prefs.ttsEnabled.collectAsState(initial = true)
-    val bilingual by prefs.bilingualMode.collectAsState(initial = false)
     val fontScale by prefs.fontScale.collectAsState(initial = FontScale.DEFAULT)
     val readingSpeed by prefs.readingSpeed.collectAsState(initial = ReadingSpeed.NORMAL)
 
@@ -145,9 +144,6 @@ fun SettingsScreen(
                         onClick = { scope.launch { prefs.setLanguage(l) } },
                     )
                 }
-            }
-            SwitchRow(stringResource(R.string.settings_bilingual_learning), stringResource(R.string.settings_bilingual_learning_desc), bilingual) {
-                scope.launch { prefs.setBilingualMode(it) }
             }
             Text(stringResource(R.string.settings_font_size), modifier = Modifier.padding(16.dp, 8.dp, 16.dp, 0.dp), style = MaterialTheme.typography.bodyLarge)
             Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

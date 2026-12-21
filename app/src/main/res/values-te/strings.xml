@@ -223,8 +223,6 @@
     <string name="settings_section_about">గురించి</string>
     <string name="settings_language">భాష</string>
     <string name="settings_display_name">ప్రదర్శన పేరు</string>
-    <string name="settings_bilingual_learning">ద్విభాషా అభ్యాసం</string>
-    <string name="settings_bilingual_learning_desc">మీరు ఎంచుకున్న భాషతో పాటు ఇంగ్లీష్‌ను కూడా చూపించు</string>
     <string name="settings_font_size">ఫాంట్ పరిమాణం</string>
     <string name="settings_appearance_title">రూపం</string>
     <string name="settings_theme_light">లైట్ మోడ్</string>

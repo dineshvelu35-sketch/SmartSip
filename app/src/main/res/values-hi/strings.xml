@@ -223,8 +223,6 @@
     <string name="settings_section_about">परिचय</string>
     <string name="settings_language">भाषा</string>
     <string name="settings_display_name">प्रदर्शित नाम</string>
-    <string name="settings_bilingual_learning">द्विभाषी शिक्षण</string>
-    <string name="settings_bilingual_learning_desc">चुनी हुई भाषा के साथ अंग्रेज़ी भी दिखाएँ</string>
     <string name="settings_font_size">फ़ॉन्ट आकार</string>
     <string name="settings_appearance_title">रूप-रंग</string>
     <string name="settings_theme_light">लाइट मोड</string>

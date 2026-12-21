@@ -43,7 +43,7 @@ font size and reading speed; backup/restore (validated, transactional); JSON con
 * Quiz play: no countdown timer for Rapid Fire, no pause/resume or unfinished-session resume UI, no skip button, no sound/vibration effects yet
   (settings exist but are not yet wired to the quiz screen), no confetti.
 * Mock tests are the generated 20×10 sets (not 25/50/100-question exams). Picture quiz uses flag emoji, not bundled images.
-* Bilingual toggle is stored but not yet applied on every screen. "Rate app" and "Help" entries are not included.
+* "Rate app" and "Help" entries are not included. (The unused "Bilingual learning" switch was removed in 1.5.4; Word of the Day always shows English with the chosen language.)
 * Accessibility (TalkBack descriptions, 48dp audit) and performance profiling have not been audited. Weekly-challenge reward XP and 7-day streak XP are not awarded.
 * Manifest declares `SCHEDULE_EXACT_ALARM`; keep the Play Console declaration honest (inexact fallback exists). `USE_EXACT_ALARM` was removed to avoid policy issues.
 * Package name / app-name availability on Google Play has not been verified. Privacy policy needs a contact e-mail before submission.

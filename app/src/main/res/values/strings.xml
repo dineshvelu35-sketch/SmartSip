@@ -269,8 +269,6 @@
 
     <string name="settings_language">Language</string>
     <string name="settings_display_name">Display name</string>
-    <string name="settings_bilingual_learning">Bilingual learning</string>
-    <string name="settings_bilingual_learning_desc">Show English alongside your selected language</string>
     <string name="settings_font_size">Font size</string>
 
     <string name="settings_appearance_title">Appearance</string>
