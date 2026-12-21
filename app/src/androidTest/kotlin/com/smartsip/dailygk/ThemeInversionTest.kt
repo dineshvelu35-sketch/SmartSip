@@ -62,6 +62,23 @@ class ThemeInversionTest {
     }
 
     /**
+     * Phone makers' "dark mode for third-party apps" (ColorOS, OxygenOS, MIUI...) can't be run on
+     * an emulator. What they and Android's force dark have in common is that they only touch apps
+     * whose theme says it is light, so check that ours doesn't.
+     */
+    @Test fun platformThemeIsNotMarkedLight() {
+        TestSupport.configure(Language.ENGLISH, AppThemeMode.LIGHT)
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                val a = activity.theme.obtainStyledAttributes(intArrayOf(android.R.attr.isLightTheme))
+                val light = a.getBoolean(0, true)
+                a.recycle()
+                assertTrue("activity theme must have isLightTheme=false", !light)
+            }
+        }
+    }
+
+    /**
      * Android's own force-dark ("Override force-dark" in developer options) is read when the app
      * process starts, so scripts/run_emulator_tests.sh runs this again in a second pass with it
      * switched on. Skipped in the normal pass.

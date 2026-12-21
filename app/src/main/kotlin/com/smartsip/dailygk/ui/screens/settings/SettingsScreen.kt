@@ -38,6 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -68,6 +69,7 @@ fun SettingsScreen(
     val context = LocalContext.current
 
     val theme by prefs.themeMode.collectAsState(initial = AppThemeMode.LIGHT)
+    val appIsDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val language by prefs.language.collectAsState(initial = Language.ENGLISH)
     val reminderOn by prefs.dailyReminderEnabled.collectAsState(initial = true)
     val hour by prefs.dailyReminderHour.collectAsState(initial = 7)
@@ -174,12 +176,18 @@ fun SettingsScreen(
                 headlineContent = { Text(stringResource(R.string.settings_notification_time)) },
                 supportingContent = { Text("%02d:%02d".format(hour, minute)) },
                 modifier = Modifier.clickable {
-                    TimePickerDialog(context, { _, h, m ->
+                    // The activity's platform theme is marked dark (see themes.xml), so pick the
+                    // dialog's look from the app's own theme instead.
+                    val dialogTheme = if (appIsDark) android.R.style.Theme_Material_Dialog else android.R.style.Theme_Material_Light_Dialog
+                    TimePickerDialog(context, dialogTheme, { _, h, m ->
                         scope.launch {
                             prefs.setDailyReminderTime(h, m)
                             if (reminderOn) DailyReminderScheduler.schedule(context, h, m)
                         }
-                    }, hour, minute, true).show()
+                    }, hour, minute, true).apply {
+                        show()
+                        window?.decorView?.let { com.smartsip.dailygk.disableForcedDark(it) }
+                    }
                 },
             )
             ListItem(
