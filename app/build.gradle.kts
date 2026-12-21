@@ -101,7 +101,8 @@ android {
 }
 
 ksp {
-    arg("room.schemaLocation", "$projectDir/schemas")
+    // No schema export: the files weren't kept (gitignored), and the debug and release KSP tasks
+    // writing the same file in parallel sometimes failed the build with "Empty schema file".
     arg("room.incremental", "true")
 }
 
