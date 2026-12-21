@@ -5,6 +5,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.smartsip.dailygk.TestSupport.clickableText
@@ -12,6 +13,7 @@ import com.smartsip.dailygk.TestSupport.tab
 import com.smartsip.dailygk.TestSupport.waitForText
 import com.smartsip.dailygk.TestSupport.waitUntilSafe
 import com.smartsip.dailygk.data.model.AppThemeMode
+import com.smartsip.dailygk.data.model.FontScale
 import com.smartsip.dailygk.data.model.Language
 import org.junit.Rule
 import org.junit.Test
@@ -30,6 +32,13 @@ class ScreenshotTest {
         Screens.capture(name)
     }
 
+    private fun openCalendar(lang: Language) {
+        val label = TestSupport.str(lang, R.string.home_on_this_day)
+        compose.waitUntilSafe { compose.onAllNodes(androidx.compose.ui.test.hasText(label) and androidx.compose.ui.test.hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
+        compose.clickableText(label).performScrollTo().performClick()
+        compose.waitForText(TestSupport.str(lang, R.string.knowledge_calendar_title))
+    }
+
     @Test fun captureScreens() {
         val combos = listOf(
             Triple(Language.ENGLISH, AppThemeMode.LIGHT, "en_light"), Triple(Language.ENGLISH, AppThemeMode.DARK, "en_dark"),
@@ -39,6 +48,8 @@ class ScreenshotTest {
         for ((lang, theme, tag) in combos) {
             TestSupport.configure(lang, theme)
             compose.tab(lang, R.string.nav_home); shot("01_home_$tag")
+            openCalendar(lang); shot("07_calendar_$tag")
+            compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
             compose.tab(lang, R.string.nav_quiz); shot("02_quiz_modes_$tag")
             compose.tab(lang, R.string.nav_explore); shot("03_explore_$tag")
             compose.tab(lang, R.string.nav_profile); shot("04_profile_$tag")
@@ -48,6 +59,14 @@ class ScreenshotTest {
             compose.waitForText(TestSupport.str(lang, R.string.settings_section_general)); shot("05_settings_$tag")
             compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         }
+        // The calendar at the largest font size, in Tamil (longest month and weekday names).
+        TestSupport.configure(Language.TAMIL, AppThemeMode.LIGHT)
+        kotlinx.coroutines.runBlocking { TestSupport.container.userPreferencesRepository.setFontScale(FontScale.EXTRA_LARGE) }
+        compose.tab(Language.TAMIL, R.string.nav_home)
+        openCalendar(Language.TAMIL); shot("08_calendar_ta_largest_font")
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        kotlinx.coroutines.runBlocking { TestSupport.container.userPreferencesRepository.setFontScale(FontScale.DEFAULT) }
+
         // a question screen in Tamil (long translated text)
         TestSupport.configure(Language.TAMIL, AppThemeMode.LIGHT)
         compose.tab(Language.TAMIL, R.string.nav_quiz)
