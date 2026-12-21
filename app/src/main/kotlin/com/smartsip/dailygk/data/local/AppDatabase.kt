@@ -57,7 +57,7 @@ import com.smartsip.dailygk.data.local.entity.XpTransactionEntity
         SearchHistoryEntity::class, NotificationLogEntity::class, ContentVersionEntity::class,
     ],
     version = 1,
-    exportSchema = true,
+    exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun categoryDao(): CategoryDao
