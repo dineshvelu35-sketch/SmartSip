@@ -12,7 +12,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.smartsip.dailygk.R
 
-/** The SmartSip cup symbol on its paper tile. It carries its own background, so it looks identical in Light and Dark. */
+/** The SmartSip logo tile (S-cup with steam and bulb on its glow). It carries its own background, so it looks identical in Light and Dark. */
 @Composable
 fun BrandLogo(size: Dp = 40.dp, modifier: Modifier = Modifier) {
     Image(painter = painterResource(R.drawable.ic_logo_symbol), contentDescription = null, modifier = modifier.size(size))

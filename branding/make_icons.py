@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
-"""Builds every SmartSip icon from branding/smartsip_full_logo.png (the supplied logo).
+"""Builds every SmartSip icon from branding/smartsip_icon_source.png (the supplied 1024 px logo).
 
-The cup-and-brain symbol is traced into vector paths (teal and gold), so launcher, notification
-and in-app icons stay sharp at every size. Needs numpy, opencv-python, Pillow and rsvg-convert.
+Where the whole picture fits (legacy launcher icons, Play Store icon, the in-app tile) the
+picture is used as it is. Android's adaptive icon needs two layers, because launchers crop it
+to circles, squircles and so on: the background layer is the logo's warm glow, rebuilt without
+the S, and the foreground is the S, steam and bulb cut out of the picture (with their soft
+shadow), sized to stay inside the crop on every launcher. The status-bar and themed (monochrome)
+icons are single-colour silhouettes traced from the same cut-out.
 
-    python3 branding/make_icons.py
+    python3 branding/make_icons.py      (needs numpy, opencv-python, Pillow)
 """
 from __future__ import annotations
 
-import subprocess
 from pathlib import Path
 
 import cv2
@@ -18,120 +21,166 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent.parent
 RES = ROOT / "app" / "src" / "main" / "res"
 OUT = ROOT / "branding"
-PAPER = "#F7F3EA"  # warm off-white behind the symbol
-SYMBOL_BOTTOM = 547  # the wordmark starts below this row of the source image
+DENSITIES = {"mdpi": 1, "hdpi": 1.5, "xhdpi": 2, "xxhdpi": 3, "xxxhdpi": 4}
 
 
-def trace() -> tuple[dict, tuple[float, float, float, float]]:
-    src = np.array(Image.open(OUT / "smartsip_full_logo.png").convert("RGB")).astype(np.float32)
-    crop = src[:SYMBOL_BOTTOM]
-    white = np.array([255.0, 255, 255])
-
-    def mean_of(guess, radius):
-        near = np.sqrt(((crop - guess) ** 2).sum(2)) < radius
-        return crop[near].mean(0)
-
-    colors = {"teal": mean_of(np.array([60.0, 108, 106]), 25), "gold": mean_of(np.array([218.0, 164, 76]), 30)}
-
-    def coverage(color):
-        # 0..1 along the line from white to the colour, so anti-aliased edges trace smoothly;
-        # pixels off that line belong to the other colour.
-        d = color - white
-        t = np.clip(((crop - white) * d).sum(2) / (d * d).sum(), 0, 1)
-        residual = np.sqrt(((crop - (white + t[..., None] * d)) ** 2).sum(2))
-        return t * (residual < 28)
-
-    scale = 6
-    paths, union = {}, None
-    for name, color in colors.items():
-        alpha = coverage(color)
-        union = alpha if union is None else np.maximum(union, alpha)
-        big = cv2.GaussianBlur(cv2.resize(alpha, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC), (0, 0), scale * 0.55)
-        contours, _ = cv2.findContours((big > 0.5).astype(np.uint8), cv2.RETR_CCOMP, cv2.CHAIN_APPROX_NONE)
-        d = []
-        for c in contours:
-            if cv2.contourArea(c) < scale * scale * 6:
-                continue  # specks
-            p = cv2.approxPolyDP(c, 0.3 * scale, True)[:, 0, :].astype(float) / scale
-            n = len(p)
-            if n < 3:
-                continue
-            mid = lambda i: (p[i] + p[(i + 1) % n]) / 2
-            seg = "M%.1f,%.1f" % tuple(mid(n - 1))
-            for i in range(n):  # quadratic curves through the edge midpoints: smooth, no corners
-                seg += "Q%.1f,%.1f %.1f,%.1f" % (*p[i], *mid(i))
-            d.append(seg + "Z")
-        paths[name] = ("#%02X%02X%02X" % tuple(int(round(v)) for v in color), "".join(d))
-    ys, xs = np.where(union > 0.5)
-    return paths, (xs.min(), ys.min(), xs.max() + 1.0, ys.max() + 1.0)
+def load():
+    img = np.array(Image.open(OUT / "smartsip_icon_source.png").convert("RGB")).astype(np.float32)
+    r, b = img[..., 0], img[..., 2]
+    shape = (b - r) > 25  # the navy S and steam, including their dark outline
+    # The bulb: saturated gold and its darker base, in the bulb's area only (the glow is gold too).
+    y0, y1, x0, x1 = 290, 445, 505, 625
+    sub = img[y0:y1, x0:x1]
+    shape[y0:y1, x0:x1] |= ((sub[..., 0] - sub[..., 2]) > 150) | ((sub[..., 0] < 215) & (sub[..., 1] < 160))
+    m = cv2.morphologyEx(shape.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
+    m = cv2.dilate(m, np.ones((3, 3), np.uint8))  # keep the glossy rim highlights on the edge
+    # Fill holes left by glossy highlights (white or pale blue), but not the gaps where the
+    # yellow glow shows through, such as inside the curl of the S.
+    solid = m.copy()
+    holes = (1 - m).astype(np.uint8)
+    n, lab, stats, _ = cv2.connectedComponentsWithStats(holes)
+    for i in range(1, n):
+        x, y, bw, bh, area = stats[i]
+        if x == 0 or y == 0 or x + bw == m.shape[1] or y + bh == m.shape[0]:
+            continue  # the outside
+        px = img[lab == i]
+        if (px[:, 0] - px[:, 2]).mean() < 45:  # not yellow: a highlight
+            solid[lab == i] = 1
+    return img, solid
 
 
-def fit(bbox, box: float, height: float, cx: float, cy: float) -> str:
-    """Transform placing the symbol's bounding box at (cx, cy), `height` tall, in a `box` canvas."""
-    x0, y0, x1, y1 = bbox
-    s = height / (y1 - y0)
-    return s, cx - (x0 + x1) / 2 * s, cy - (y0 + y1) / 2 * s
+def glow(img, solid):
+    """The background without the S: median colour per distance from the centre, which is how the
+    glow was drawn (it is close to radial). Checked against the picture outside the S."""
+    h, w = solid.shape
+    cy, cx = h / 2, w / 2
+    yy, xx = np.mgrid[0:h, 0:w]
+    rad = np.sqrt((yy - cy) ** 2 + (xx - cx) ** 2).astype(int)
+    clear = cv2.dilate(solid, np.ones((61, 61), np.uint8)) == 0  # away from the S and its shadow
+    profile = np.zeros((rad.max() + 1, 3), np.float32)
+    known = np.zeros(rad.max() + 1, bool)
+    for rr in range(rad.max() + 1):
+        sel = clear & (rad == rr)
+        if sel.sum() > 8:
+            profile[rr] = np.median(img[sel], axis=0)
+            known[rr] = True
+    # Near the middle almost everything is the S, and the few clear pixels (inside its curl) are
+    # lighter than the glow around it; trust the profile from 260 px out and hold it inwards.
+    known[:260] = False
+    idx = np.arange(len(profile))
+    kernel = np.ones(41) / 41
+    for ch in range(3):
+        profile[:, ch] = np.interp(idx, idx[known], profile[known, ch])
+        profile[:, ch] = np.convolve(np.pad(profile[:, ch], 20, mode="edge"), kernel, mode="valid")
+    bg = profile[rad]
+    err = np.abs(bg - img)[clear].mean()
+    return bg, err
 
 
-def vector(path: Path, size: str, box: float, paths: dict, s, tx, ty, background: str | None = None,
-           corner: float = 0, mono: str | None = None, note: str = ""):
-    body = []
-    if background:
-        r = corner
-        body.append(f'<path android:fillColor="{background}" android:pathData="M{r},0H{box - r}A{r},{r} 0,0 1,{box},{r}V{box - r}'
-                    f'A{r},{r} 0,0 1,{box - r},{box}H{r}A{r},{r} 0,0 1,0,{box - r}V{r}A{r},{r} 0,0 1,{r},0Z"/>' if r else
-                    f'<path android:fillColor="{background}" android:pathData="M0,0H{box}V{box}H0Z"/>')
-    group = "".join(f'<path android:fillColor="{mono or color}" android:fillType="evenOdd" android:pathData="{d}"/>'
-                    for color, d in paths.values())
-    body.append(f'<group android:scaleX="{s:.5f}" android:scaleY="{s:.5f}" android:translateX="{tx:.3f}" android:translateY="{ty:.3f}">{group}</group>')
+def foreground(img, solid, bg):
+    """RGBA cut-out: the shape itself, plus its drop shadow as a translucent dark layer."""
+    alpha = cv2.GaussianBlur(solid.astype(np.float32), (0, 0), 0.8)
+    shadow_color = np.array([120.0, 80, 25])
+    d = bg - shadow_color
+    shadow = np.clip(((bg - img) * d).sum(2) / (d * d).sum(2), 0, 1) * (1 - alpha)
+    near = cv2.dilate(solid, np.ones((41, 41), np.uint8)).astype(bool)
+    shadow[~near] = 0
+    shadow[shadow < 0.04] = 0
+    a = alpha + shadow
+    rgb = np.where(alpha[..., None] > 0.01, img, shadow_color)
+    return np.dstack([rgb, np.clip(a, 0, 1) * 255]).astype(np.uint8)
+
+
+def trace(solid, scale: float, offset: tuple[float, float]) -> str:
+    big = cv2.resize(solid.astype(np.float32), None, fx=2, fy=2, interpolation=cv2.INTER_LINEAR)
+    contours, _ = cv2.findContours((cv2.GaussianBlur(big, (0, 0), 1.2) > 0.5).astype(np.uint8),
+                                   cv2.RETR_CCOMP, cv2.CHAIN_APPROX_NONE)
+    out = []
+    for c in contours:
+        if cv2.contourArea(c) < 400:
+            continue
+        p = cv2.approxPolyDP(c, 1.0, True)[:, 0, :].astype(float) / 2 * scale + offset
+        n = len(p)
+        mid = lambda i: (p[i] + p[(i + 1) % n]) / 2
+        seg = "M%.2f,%.2f" % tuple(mid(n - 1)) + "".join("Q%.2f,%.2f %.2f,%.2f" % (*p[i], *mid(i)) for i in range(n))
+        out.append(seg + "Z")
+    return "".join(out)
+
+
+def silhouette_vector(path: Path, size_dp: int, box: float, solid, color: str, content: float):
+    ys, xs = np.where(solid > 0)
+    x0, x1, y0, y1 = xs.min(), xs.max(), ys.min(), ys.max()
+    s = content / max(x1 - x0, y1 - y0)
+    off = (box / 2 - (x0 + x1) / 2 * s, box / 2 - (y0 + y1) / 2 * s)
     path.write_text(
         '<?xml version="1.0" encoding="utf-8"?>\n'
-        f"<!-- {note}Generated by branding/make_icons.py from branding/smartsip_full_logo.png; edit that, not this. -->\n"
-        f'<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="{size}" android:height="{size}" '
-        f'android:viewportWidth="{box}" android:viewportHeight="{box}">' + "".join(body) + "</vector>\n", encoding="utf-8")
+        "<!-- Generated by branding/make_icons.py from branding/smartsip_icon_source.png. -->\n"
+        f'<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="{size_dp}dp" '
+        f'android:height="{size_dp}dp" android:viewportWidth="{box}" android:viewportHeight="{box}">'
+        f'<path android:fillColor="{color}" android:fillType="evenOdd" android:pathData="{trace(solid, s, off)}"/></vector>\n',
+        encoding="utf-8")
 
 
-def svg(box: float, paths: dict, s, tx, ty, shape: str | None) -> str:
-    bg = {"square": f'<rect width="{box}" height="{box}" rx="{box * 0.22}" fill="{PAPER}"/>',
-          "circle": f'<circle cx="{box / 2}" cy="{box / 2}" r="{box / 2}" fill="{PAPER}"/>',
-          "full": f'<rect width="{box}" height="{box}" fill="{PAPER}"/>', None: ""}[shape]
-    group = "".join(f'<path fill="{c}" fill-rule="evenodd" d="{d}"/>' for c, d in paths.values())
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {box} {box}" width="{box}" height="{box}">{bg}'
-            f'<g transform="matrix({s} 0 0 {s} {tx} {ty})">{group}</g></svg>')
+def rounded(img: Image.Image, radius_frac: float) -> Image.Image:
+    size = img.size[0]
+    mask = Image.new("L", (size * 4, size * 4), 0)
+    from PIL import ImageDraw
+    ImageDraw.Draw(mask).rounded_rectangle([0, 0, size * 4 - 1, size * 4 - 1], radius=int(size * 4 * radius_frac), fill=255)
+    out = img.convert("RGBA")
+    out.putalpha(mask.resize((size, size), Image.LANCZOS))
+    return out
 
 
-def render(svg_text: str, out: Path, px: int):
-    tmp = OUT / ".tmp.svg"
-    tmp.write_text(svg_text, encoding="utf-8")
-    subprocess.run(["rsvg-convert", "-w", str(px), "-h", str(px), str(tmp), "-o", str(out)], check=True)
-    tmp.unlink()
+def circle(img: Image.Image) -> Image.Image:
+    size = img.size[0]
+    from PIL import ImageDraw
+    mask = Image.new("L", (size * 4, size * 4), 0)
+    ImageDraw.Draw(mask).ellipse([0, 0, size * 4 - 1, size * 4 - 1], fill=255)
+    out = img.convert("RGBA")
+    out.putalpha(mask.resize((size, size), Image.LANCZOS))
+    return out
 
 
 def main():
-    paths, bbox = trace()
-    # In-app tile (Settings, share card, widget): carries its own paper background.
-    vector(RES / "drawable" / "ic_logo_symbol.xml", "48dp", 100, paths, *fit(bbox, 100, 76, 50, 51), PAPER, corner=22)
-    # Adaptive launcher icon: the symbol inside the 66 dp safe zone of the 108 dp canvas.
-    vector(RES / "drawable" / "ic_launcher_foreground.xml", "108dp", 108, paths, *fit(bbox, 108, 58, 54, 55))
-    vector(RES / "drawable" / "ic_launcher_monochrome.xml", "108dp", 108, paths, *fit(bbox, 108, 58, 54, 55), mono="#000000")
-    (RES / "drawable" / "ic_launcher_background.xml").write_text(
-        '<?xml version="1.0" encoding="utf-8"?>\n<!-- Generated by branding/make_icons.py. -->\n'
-        '<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" '
-        f'android:viewportWidth="108" android:viewportHeight="108"><path android:fillColor="{PAPER}" '
-        'android:pathData="M0,0H108V108H0Z"/></vector>\n', encoding="utf-8")
-    # Status bar: Android draws small icons as white silhouettes.
-    vector(RES / "drawable" / "ic_notification.xml", "24dp", 24, paths, *fit(bbox, 24, 22, 12, 12), mono="#FFFFFF")
+    img, solid = load()
+    bg, err = glow(img, solid)
+    fg = foreground(img, solid, bg)
+    source = Image.fromarray(img.astype(np.uint8))
 
-    for folder, px in {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}.items():
-        render(svg(512, paths, *fit(bbox, 512, 360, 256, 260), "square"), RES / f"mipmap-{folder}" / "ic_launcher.png", px)
-        render(svg(512, paths, *fit(bbox, 512, 330, 256, 260), "circle"), RES / f"mipmap-{folder}" / "ic_launcher_round.png", px)
-    render(svg(512, paths, *fit(bbox, 512, 340, 256, 260), "square"), RES / "drawable-nodpi" / "widget_preview_logo.png", 256)
+    # Adaptive icon layers, 108 dp. Launchers show the middle 72 dp and may crop to a 66 dp circle,
+    # so the S is scaled until every part of it lies within 31 dp of the centre.
+    h, w = solid.shape
+    ys, xs = np.where(solid > 0)
+    reach = np.sqrt((ys - h / 2) ** 2 + (xs - w / 2) ** 2).max()  # px from the picture's centre
+    fg_scale = 31 / reach  # dp per source px
+    for name, k in DENSITIES.items():
+        px = int(108 * k)
+        folder = RES / f"drawable-{name}"
+        folder.mkdir(exist_ok=True)
+        # Background: the glow, filling the whole layer.
+        Image.fromarray(np.clip(bg, 0, 255).astype(np.uint8)).resize((px, px), Image.LANCZOS).save(folder / "ic_launcher_background.png")
+        # Foreground: the cut-out, centred, at fg_scale.
+        side = int(round(w * fg_scale * k))
+        layer = Image.new("RGBA", (px, px), (0, 0, 0, 0))
+        layer.alpha_composite(Image.fromarray(fg, "RGBA").resize((side, side), Image.LANCZOS), ((px - side) // 2, (px - side) // 2))
+        layer.save(folder / "ic_launcher_foreground.png")
+        # Legacy launcher icons and the in-app tile: the picture itself.
+        mip = int(48 * k)
+        rounded(source.resize((mip, mip), Image.LANCZOS), 0.22).save(RES / f"mipmap-{name}" / "ic_launcher.png")
+        circle(source.resize((mip, mip), Image.LANCZOS)).save(RES / f"mipmap-{name}" / "ic_launcher_round.png")
+    for old in ("ic_launcher_background.xml", "ic_launcher_foreground.xml", "ic_logo_symbol.xml"):
+        (RES / "drawable" / old).unlink(missing_ok=True)
+    rounded(source.resize((288, 288), Image.LANCZOS), 0.22).save(RES / "drawable-nodpi" / "ic_logo_symbol.png")
+    rounded(source.resize((256, 256), Image.LANCZOS), 0.22).save(RES / "drawable-nodpi" / "widget_preview_logo.png")
 
-    # Store and brand files. Play Store icons are full squares; Play rounds the corners itself.
-    render(svg(512, paths, *fit(bbox, 512, 380, 256, 262), "full"), OUT / "smartsip_playstore_512.png", 512)
-    render(svg(1024, paths, *fit(bbox, 1024, 760, 512, 524), "full"), OUT / "smartsip_logo_1024.png", 1024)
-    (OUT / "smartsip_symbol.svg").write_text(svg(1024, paths, *fit(bbox, 1024, 900, 512, 512), None), encoding="utf-8")
-    print("teal", paths["teal"][0], "gold", paths["gold"][0], "symbol box", bbox)
+    silhouette_vector(RES / "drawable" / "ic_launcher_monochrome.xml", 108, 108, solid, "#000000", 58)
+    silhouette_vector(RES / "drawable" / "ic_notification.xml", 24, 24, solid, "#FFFFFF", 22)
+
+    source.resize((512, 512), Image.LANCZOS).save(OUT / "smartsip_playstore_512.png")
+    source.save(OUT / "smartsip_logo_1024.png")
+    edge = tuple(int(v) for v in np.median(bg[:8].reshape(-1, 3), axis=0))
+    print(f"glow rebuilt, mean error {err:.1f}/255 outside the S; foreground {fg_scale * w:.1f} dp of 108; "
+          f"edge colour #{edge[0]:02X}{edge[1]:02X}{edge[2]:02X}")
 
 
 if __name__ == "__main__":
