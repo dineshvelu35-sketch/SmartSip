@@ -3,7 +3,7 @@
     <!-- Brand palette (spec section 16) -->
     <color name="primary_indigo">#312E81</color>
     <!-- Logo background purple (splash screen). -->
-    <color name="logo_paper">#F7F3EA</color>
+    <color name="logo_paper">#FEF9E8</color>
     <color name="secondary_purple">#6366F1</color>
     <color name="accent_amber">#F59E0B</color>
     <color name="success_green">#10B981</color>
