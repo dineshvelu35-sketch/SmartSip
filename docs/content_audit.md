@@ -15,24 +15,24 @@ Written by `scripts/build_content.py` on every build. Numbers are from the last 
 | Source | Beginner | Intermediate | Advanced | Total |
 |---|---:|---:|---:|---:|
 | SmartSip aptitude generator | 0 | 0 | 2982 | 2982 |
-| SmartSip curated | 213 | 310 | 0 | 523 |
+| SmartSip curated | 211 | 310 | 0 | 521 |
 | Wikidata | 816 | 2277 | 0 | 3093 |
-| Wikidata reasoning | 0 | 691 | 62 | 753 |
-| **All** | **1029** | **3278** | **3044** | **7351** |
+| Wikidata reasoning | 0 | 686 | 41 | 727 |
+| **All** | **1027** | **3273** | **3023** | **7323** |
 
 ## Waiting for translation
 
 | Source | Beginner | Intermediate | Advanced | Total |
 |---|---:|---:|---:|---:|
-| AI2 ARC | 4822 | 2433 | 0 | 7255 |
-| MMLU | 0 | 3087 | 1530 | 4617 |
-| MMLU-Pro | 0 | 1952 | 1446 | 3398 |
-| Open Trivia DB | 704 | 1432 | 0 | 2136 |
-| OpenTriviaQA | 2371 | 17981 | 0 | 20352 |
-| QASC | 0 | 8031 | 0 | 8031 |
+| AI2 ARC | 4773 | 2420 | 0 | 7193 |
+| MMLU | 0 | 3070 | 1513 | 4583 |
+| MMLU-Pro | 0 | 1943 | 1432 | 3375 |
+| Open Trivia DB | 701 | 1427 | 0 | 2128 |
+| OpenTriviaQA | 2367 | 17951 | 0 | 20318 |
+| QASC | 0 | 7513 | 0 | 7513 |
 | Wikidata | 420 | 17947 | 0 | 18367 |
-| Wikidata reasoning | 0 | 1253 | 355 | 1608 |
-| **All** | **8317** | **54116** | **3331** | **65764** |
+| Wikidata reasoning | 0 | 1231 | 262 | 1493 |
+| **All** | **8261** | **53502** | **3207** | **64970** |
 
 ## Checks
 
