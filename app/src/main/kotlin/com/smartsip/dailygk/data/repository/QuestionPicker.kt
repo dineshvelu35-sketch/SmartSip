@@ -2,80 +2,48 @@ package com.smartsip.dailygk.data.repository
 
 import com.smartsip.dailygk.data.datastore.UserPreferencesRepository
 import com.smartsip.dailygk.domain.quiz.QuestionAllocator
-import com.smartsip.dailygk.domain.quiz.QuestionRef
 import com.smartsip.dailygk.domain.quiz.QuestionAllocator.Slot
+import com.smartsip.dailygk.domain.quiz.QuestionRef
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import java.time.LocalDate
-import java.time.temporal.WeekFields
 import kotlin.random.Random
 
 /**
- * Hands out quiz questions against the global usage history (see [QuestionAllocator]).
- * One mutex serialises every pick so two quick sessions can never be given the same question.
+ * Hands out quiz questions against the usage history (see [QuestionAllocator]). One mutex
+ * serialises every pick, so two quick sessions can never be given the same question.
  */
 class QuestionPicker(private val prefs: UserPreferencesRepository) {
 
     private val mutex = Mutex()
 
-    /** Fresh questions for a free-play session; recorded as used immediately. */
-    suspend fun fresh(eligible: List<QuestionRef>, count: Int, random: Random = Random.Default): List<QuestionRef> =
-        mutex.withLock {
-            val today = LocalDate.now()
-            val result = QuestionAllocator.pick(eligible, count, Slot.OPEN, prefs.usedQuestionIds(), lockedFor(null, today), random)
-            prefs.recordQuestionUse(result.released, result.picked.map { it.id })
-            result.picked
-        }
+    /** @param usedUp pools that had nothing left to ask, so the quiz can offer to start them again. */
+    data class Picked(val questions: List<QuestionRef>, val usedUp: List<List<QuestionRef>>)
 
     /**
-     * The fixed question set of a scheduled quiz for its current period (a day, or an ISO week
-     * for the Weekly Challenge). Built once per period from [parts] (eligible pool to count),
-     * then returned unchanged for the rest of that period, across restarts.
+     * Picks never-asked questions from each part (pool to count) and records them as asked
+     * straight away, so leaving a quiz halfway can't bring the same questions back. The daily
+     * quizzes get new questions every time they are opened, too.
      */
-    suspend fun scheduled(
-        slot: Slot,
-        byId: Map<String, QuestionRef>,
-        parts: List<Pair<List<QuestionRef>, Int>>,
-        random: Random = Random.Default,
-    ): List<QuestionRef> = mutex.withLock {
-        val today = LocalDate.now()
-        val period = periodKey(slot, today)
-        prefs.quizAllocation(slot.name)?.let { (storedPeriod, ids) ->
-            if (storedPeriod == period) {
-                val stored = ids.mapNotNull { byId[it] }
-                if (stored.isNotEmpty()) return@withLock stored
+    suspend fun pick(slot: Slot, parts: List<Pair<List<QuestionRef>, Int>>, random: Random = Random.Default): Picked =
+        mutex.withLock {
+            var used = prefs.usedQuestionIds()
+            val picked = ArrayList<QuestionRef>()
+            val usedUp = ArrayList<List<QuestionRef>>()
+            for ((eligible, count) in parts) {
+                val result = QuestionAllocator.pick(eligible, count, slot, used, random)
+                if (result.usedUp) usedUp += eligible
+                picked += result.picked
+                used = used + result.picked.map { it.id }
             }
-        }
-        val locked = lockedFor(slot, today).toMutableSet()
-        var used = prefs.usedQuestionIds()
-        val picked = ArrayList<QuestionRef>()
-        for ((eligible, count) in parts) {
-            val result = QuestionAllocator.pick(eligible, count, slot, used, locked, random)
-            prefs.recordQuestionUse(result.released, result.picked.map { it.id })
-            used = used - result.released + result.picked.map { it.id }
-            locked += result.picked.map { it.id }
-            picked += result.picked
-        }
-        prefs.setQuizAllocation(slot.name, period, picked.map { it.id })
-        picked
-    }
-
-    /** Ids held by the current allocations of every scheduled quiz other than [except]. */
-    private suspend fun lockedFor(except: Slot?, today: LocalDate): Set<String> =
-        SCHEDULED.filter { it != except }.flatMapTo(HashSet()) { slot ->
-            prefs.quizAllocation(slot.name)
-                ?.takeIf { it.first == periodKey(slot, today) }
-                ?.second.orEmpty()
+            prefs.recordQuestionUse(emptySet(), picked.map { it.id })
+            Picked(picked, usedUp)
         }
 
-    companion object {
-        val SCHEDULED = listOf(Slot.HOME_DAILY, Slot.DAILY, Slot.BRAIN_WORKOUT, Slot.WEEKLY)
+    /** Marks questions shown outside the picker (a mock test paper) as asked. */
+    suspend fun markAsked(ids: Collection<String>) = mutex.withLock { prefs.recordQuestionUse(emptySet(), ids) }
 
-        fun periodKey(slot: Slot, date: LocalDate): String =
-            if (slot == Slot.WEEKLY) {
-                "${date.get(WeekFields.ISO.weekBasedYear())}-W${date.get(WeekFields.ISO.weekOfWeekBasedYear())}"
-            } else {
-                date.toString()
-            }
+    /** The person chose to go through these pools again. */
+    suspend fun startOver(pools: List<List<QuestionRef>>) = mutex.withLock {
+        prefs.recordQuestionUse(pools.flatMapTo(HashSet()) { pool -> pool.map { it.id } }, emptyList())
     }
 }

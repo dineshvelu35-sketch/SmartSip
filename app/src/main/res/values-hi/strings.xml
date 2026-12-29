@@ -180,6 +180,9 @@
     <string name="revision_weak_categories">कमज़ोर श्रेणियाँ</string>
     <string name="revision_empty_state">अभी दोहराने के लिए कुछ नहीं — बहुत बढ़िया!</string>
     <string name="knowledge_calendar_title">ज्ञान कैलेंडर</string>
+    <string name="quiz_all_seen_title">आप यहाँ के सभी प्रश्न देख चुके हैं</string>
+    <string name="quiz_all_seen_body">इस क्विज़ के सभी %1$d प्रश्न एक बार पूछे जा चुके हैं। नए क्रम में फिर से शुरू करें, या कोई दूसरा विषय या स्तर आज़माएँ।</string>
+    <string name="quiz_start_again">फिर से शुरू करें</string>
     <string name="calendar_learned_legend">जिन दिनों आपने कुछ सीखा</string>
     <string name="calendar_learned_day">%1$s, सीखा</string>
     <string name="on_this_day_title">इस दिन</string>

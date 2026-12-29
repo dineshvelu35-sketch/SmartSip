@@ -215,6 +215,9 @@
 
     <!-- Calendar / On this day -->
     <string name="knowledge_calendar_title">Knowledge Calendar</string>
+    <string name="quiz_all_seen_title">You\'ve seen every question here</string>
+    <string name="quiz_all_seen_body">All %1$d questions for this quiz have been asked once. Start again to go through them in a new order, or try another topic or level.</string>
+    <string name="quiz_start_again">Start again</string>
     <string name="calendar_learned_legend">Days you learned something</string>
     <string name="calendar_learned_day">%1$s, learned</string>
     <string name="on_this_day_title">On This Day</string>

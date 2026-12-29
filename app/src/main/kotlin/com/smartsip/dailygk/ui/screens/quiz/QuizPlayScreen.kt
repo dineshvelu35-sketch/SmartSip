@@ -44,6 +44,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -80,18 +81,18 @@ fun QuizPlayScreen(
 
     // Leaving mid-quiz asks first; the timer is paused while the dialog is open.
     val requestExit = { viewModel.pause(); confirmExit = true }
-    BackHandler(enabled = !state.isLoading && !state.noQuestionsAvailable) { requestExit() }
+    BackHandler(enabled = !state.isLoading && !state.noQuestionsAvailable && state.allQuestionsSeen == null) { requestExit() }
 
     Scaffold(
         topBar = {
             TopAppBar(
                 title = {
-                    if (!state.isLoading && !state.noQuestionsAvailable) {
+                    if (!state.isLoading && !state.noQuestionsAvailable && state.allQuestionsSeen == null) {
                         Text(stringResource(R.string.quiz_question_counter, state.currentIndex + 1, state.totalQuestions))
                     }
                 },
                 navigationIcon = {
-                    IconButton(onClick = { if (state.isLoading || state.noQuestionsAvailable) onBack() else requestExit() }) {
+                    IconButton(onClick = { if (state.isLoading || state.noQuestionsAvailable || state.allQuestionsSeen != null) onBack() else requestExit() }) {
                         Icon(Icons.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
                     }
                 },
@@ -105,7 +106,7 @@ fun QuizPlayScreen(
                             Text(" ${state.livesRemaining}", fontWeight = FontWeight.Bold)
                         }
                     }
-                    if (!state.isLoading && !state.noQuestionsAvailable && !state.isAnswered) {
+                    if (!state.isLoading && !state.noQuestionsAvailable && state.allQuestionsSeen == null && !state.isAnswered) {
                         IconButton(onClick = viewModel::pause) { Icon(Icons.Filled.Pause, contentDescription = stringResource(R.string.quiz_pause)) }
                     }
                 },
@@ -116,6 +117,18 @@ fun QuizPlayScreen(
             state.isLoading -> Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             state.noQuestionsAvailable -> Box(Modifier.fillMaxSize().padding(padding).padding(24.dp), contentAlignment = Alignment.Center) {
                 Text(stringResource(R.string.search_no_results), style = MaterialTheme.typography.bodyLarge)
+            }
+            state.allQuestionsSeen != null -> Column(
+                Modifier.fillMaxSize().padding(padding).padding(24.dp),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(stringResource(R.string.quiz_all_seen_title), style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                Text(stringResource(R.string.quiz_all_seen_body, state.allQuestionsSeen), style = MaterialTheme.typography.bodyLarge,
+                    textAlign = TextAlign.Center, modifier = Modifier.padding(top = 12.dp, bottom = 24.dp))
+                Button(onClick = viewModel::startOver) { Text(stringResource(R.string.quiz_start_again)) }
+                TextButton(onClick = onBack) { Text(stringResource(R.string.common_back)) }
             }
             state.isPaused && !confirmExit -> PausedOverlay(padding, onResume = viewModel::resume)
             else -> QuizQuestionBody(state, padding, viewModel, mode)

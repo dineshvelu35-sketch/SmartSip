@@ -2,24 +2,21 @@ package com.smartsip.dailygk.domain.quiz
 
 import kotlin.random.Random
 
-/**
- * Pure selection rules behind the non-repeating quiz system.
- *
- * - Every question is recorded in one global usage history the moment it is handed to a quiz.
- *   A question is not shown again, in any mode, until every question eligible for that request
- *   has been used. Only then does that eligible pool start its next cycle.
- * - Difficulty pools never mix: callers pass a pool already filtered to one difficulty, and
- *   nothing here tops a short pool up from another difficulty.
- * - The four scheduled quizzes (Home quiz, Daily Quiz, Daily Brain Workout, Weekly Challenge)
- *   get their own allocation for the period. Questions held by another scheduled quiz's
- *   current allocation are [locked] and never picked, even when a pool starts a new cycle.
- * - Each Intermediate question has a preferred [Slot], so the scheduled quizzes and free play
- *   draw from different parts of the bank first and only borrow from each other when their
- *   own part runs out.
- */
 /** Just what selection needs; full questions are loaded only for the ones picked. */
 data class QuestionRef(val id: String, val categoryId: String, val type: String, val difficulty: String)
 
+/**
+ * Selection rules behind "a question is never asked twice".
+ *
+ * - Every question goes into one usage history the moment it is handed to a quiz, whatever the
+ *   mode, and is never picked again while it is in there.
+ * - When the questions a quiz can use run short, the quiz is simply shorter. When none are left
+ *   the quiz says so and the person decides whether to go through that set again; nothing is
+ *   recycled behind their back.
+ * - Difficulty pools never mix: callers pass a pool already filtered to one difficulty.
+ * - Each Intermediate question has a preferred [Slot], so the daily quizzes and free play draw
+ *   from different parts of the bank first.
+ */
 object QuestionAllocator {
 
     enum class Slot { HOME_DAILY, DAILY, BRAIN_WORKOUT, WEEKLY, OPEN }
@@ -37,30 +34,16 @@ object QuestionAllocator {
     }
 
     /**
-     * @param picked the questions for this session, never more than [count].
-     * @param released ids to drop from the usage history because their pool just started a new
-     *   cycle. The caller removes these and then records [picked].
+     * @param picked never-asked questions for this session, at most [count].
+     * @param usedUp true when the pool has questions but every one of them has been asked.
      */
-    data class Result(val picked: List<QuestionRef>, val released: Set<String>)
+    data class Result(val picked: List<QuestionRef>, val usedUp: Boolean)
 
-    fun pick(
-        eligible: List<QuestionRef>,
-        count: Int,
-        slot: Slot,
-        used: Set<String>,
-        locked: Set<String> = emptySet(),
-        random: Random = Random.Default,
-    ): Result {
-        if (count <= 0) return Result(emptyList(), emptySet())
-        val pool = eligible.distinctBy { it.id }.filter { it.id !in locked }
-        val (unused, alreadyUsed) = pool.partition { it.id !in used }
+    fun pick(eligible: List<QuestionRef>, count: Int, slot: Slot, used: Set<String>, random: Random = Random.Default): Result {
+        val pool = eligible.distinctBy { it.id }
+        val unused = pool.filter { it.id !in used }
         // Shuffle first, then a stable sort brings this slot's own questions to the front.
         val ordered = unused.shuffled(random).sortedBy { if (preferredSlot(it) == slot) 0 else 1 }
-        if (ordered.size >= count) return Result(ordered.take(count), emptySet())
-
-        // Every eligible question has now been used: start this pool's next cycle and fill the
-        // rest from it, never repeating a question inside the same session.
-        val refill = alreadyUsed.shuffled(random).take(count - ordered.size)
-        return Result(ordered + refill, alreadyUsed.mapTo(HashSet()) { it.id })
+        return Result(ordered.take(count.coerceAtLeast(0)), usedUp = pool.isNotEmpty() && unused.isEmpty())
     }
 }

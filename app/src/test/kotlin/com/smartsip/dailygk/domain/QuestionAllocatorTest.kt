@@ -9,57 +9,69 @@ import org.junit.Test
 
 class QuestionAllocatorTest {
 
-    private fun pool(difficulty: String, n: Int) = (1..n).map {
-        QuestionRef(id = "${difficulty}_$it", categoryId = "science", type = "STANDARD_MCQ", difficulty = difficulty)
+    private fun pool(difficulty: String, n: Int, category: String = "science") = (1..n).map {
+        QuestionRef(id = "${category}_${difficulty}_$it", categoryId = category, type = "STANDARD_MCQ", difficulty = difficulty)
     }
 
-    /** Plays sessions back to back against one shared history, like the app does. */
-    private fun play(eligible: List<QuestionRef>, sessions: Int, count: Int, used: MutableSet<String>, random: Random): List<List<String>> =
-        (1..sessions).map {
-            val r = QuestionAllocator.pick(eligible, count, Slot.OPEN, used, random = random)
-            used -= r.released
-            used += r.picked.map { it.id }
-            r.picked.map { it.id }
-        }
+    /** One session against the shared history, recorded the way QuestionPicker does it. */
+    private fun session(eligible: List<QuestionRef>, count: Int, used: MutableSet<String>, slot: Slot = Slot.OPEN, seed: Int = 0): QuestionAllocator.Result {
+        val r = QuestionAllocator.pick(eligible, count, slot, used, Random(seed))
+        used += r.picked.map { it.id }
+        return r
+    }
 
     @Test
-    fun no_question_repeats_until_the_whole_pool_is_used() {
+    fun every_question_is_asked_once_then_the_pool_reports_used_up() {
         val medium = pool("MEDIUM", 100)
-        val sessions = play(medium, sessions = 5, count = 20, used = HashSet(), random = Random(1))
-        val all = sessions.flatten()
-        assertThat(all).hasSize(100)
-        assertThat(all.toSet()).hasSize(100)
+        val used = HashSet<String>()
+        val asked = (1..5).flatMap { session(medium, 20, used, seed = it).picked.map { q -> q.id } }
+        assertThat(asked).hasSize(100)
+        assertThat(asked.toSet()).hasSize(100)
+        val sixth = session(medium, 20, used, seed = 6)
+        assertThat(sixth.picked).isEmpty()
+        assertThat(sixth.usedUp).isTrue()
     }
 
     @Test
-    fun exhausted_pool_starts_a_new_cycle_without_repeating_inside_a_session() {
+    fun a_short_pool_gives_a_shorter_quiz_instead_of_repeating() {
         val hard = pool("HARD", 30)
         val used = HashSet<String>()
-        val sessions = play(hard, sessions = 2, count = 20, used = used, random = Random(2))
-        // Session 2 gets the 10 unused questions first, then 10 from the new cycle.
-        assertThat(sessions[1].toSet()).hasSize(20)
-        assertThat(sessions[1].toSet()).containsAtLeastElementsIn(hard.map { it.id } - sessions[0].toSet())
+        val first = session(hard, 20, used, seed = 1).picked.map { it.id }
+        val second = session(hard, 20, used, seed = 2)
+        assertThat(second.picked).hasSize(10)
+        assertThat(second.picked.map { it.id }).containsNoneIn(first)
+        assertThat(second.usedUp).isFalse()
+        assertThat(session(hard, 20, used, seed = 3).usedUp).isTrue()
     }
 
     @Test
-    fun locked_questions_of_another_scheduled_quiz_are_never_picked() {
-        val medium = pool("MEDIUM", 40)
-        val locked = medium.take(30).map { it.id }.toSet()
-        val r = QuestionAllocator.pick(medium, 20, Slot.DAILY, used = medium.map { it.id }.toSet(), locked = locked, random = Random(3))
-        assertThat(r.picked.map { it.id }).containsNoneIn(locked)
-        assertThat(r.released).containsNoneIn(locked)
+    fun history_is_shared_by_every_mode_and_daily_quizzes_never_replay() {
+        // A month of heavy use: the daily quizzes opened twice a day, plus topic and mixed play.
+        val bank = listOf("science", "history", "geography").flatMap { c ->
+            pool("EASY", 300, c) + pool("MEDIUM", 600, c) + pool("HARD", 300, c)
+        }
+        val medium = bank.filter { it.difficulty == "MEDIUM" }
+        val used = HashSet<String>()
+        val asked = ArrayList<String>()
+        var seed = 0
+        repeat(30) {
+            repeat(2) {
+                asked += session(medium, 10, used, Slot.HOME_DAILY, seed++).picked.map { it.id }
+                asked += session(medium, 10, used, Slot.DAILY, seed++).picked.map { it.id }
+            }
+            asked += session(bank.filter { it.categoryId == "history" && it.difficulty == "HARD" }, 20, used, seed = seed++).picked.map { it.id }
+            asked += session(bank.filter { it.difficulty != "EASY" }, 15, used, Slot.WEEKLY, seed++).picked.map { it.id }
+            asked += session(bank, 20, used, seed = seed++).picked.map { it.id }
+        }
+        assertThat(asked.toSet()).hasSize(asked.size)
     }
 
     @Test
-    fun history_is_shared_across_modes_and_difficulties_never_mix() {
+    fun difficulty_pools_never_mix() {
         val used = HashSet<String>()
         val easy = pool("EASY", 50)
-        val medium = pool("MEDIUM", 50)
-        val a = play(medium, 1, 20, used, Random(4)).flatten()
-        val dailyPick = QuestionAllocator.pick(medium, 10, Slot.DAILY, used, random = Random(5)).picked.map { it.id }
-        assertThat(dailyPick).containsNoneIn(a)
-        val e = play(easy, 1, 20, used, Random(6)).flatten()
-        assertThat(e.all { it.startsWith("EASY_") }).isTrue()
+        val picked = session(easy, 20, used).picked
+        assertThat(picked.all { it.difficulty == "EASY" }).isTrue()
     }
 
     @Test

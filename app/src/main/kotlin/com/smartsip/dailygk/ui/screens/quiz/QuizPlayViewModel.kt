@@ -39,6 +39,8 @@ data class QuizPlayUiState(
     val player1CorrectCount: Int = 0,
     val isTwoPlayer: Boolean = false,
     val noQuestionsAvailable: Boolean = false,
+    /** Every question this quiz could ask has been asked; shows "Start again". Holds the pool size. */
+    val allQuestionsSeen: Int? = null,
     val isPaused: Boolean = false,
     /** Seconds left for timed modes (Rapid Fire); null when the mode has no timer. */
     val timeLeftSeconds: Int? = null,
@@ -75,13 +77,9 @@ class QuizPlayViewModel(
     private var questions: List<QuestionEntity> = emptyList()
     private var language: Language = Language.ENGLISH
     private val today = LocalDate.now()
-    private val random = kotlin.random.Random(
-        when (mode) {
-            "WEEKLY_CHALLENGE" -> today.get(WeekFields.ISO.weekBasedYear()) * 100L + today.get(WeekFields.ISO.weekOfWeekBasedYear())
-            "DAILY", "HOME_DAILY" -> today.toEpochDay()
-            else -> System.nanoTime()
-        }
-    )
+    private val random = kotlin.random.Random(System.nanoTime())
+    /** Pools that had nothing left to ask, for "Start again". */
+    private var usedUpPools: List<List<com.smartsip.dailygk.domain.quiz.QuestionRef>> = emptyList()
     private var startTimeMillis = 0L
     private var questionStartTimeMillis = 0L
     private var pausedAtMillis = 0L
@@ -93,29 +91,49 @@ class QuizPlayViewModel(
     private var finishTriggered = false
 
     init {
+        viewModelScope.launch { load() }
+    }
+
+    /** "Start again" after every question here has been asked: the person's choice, never automatic. */
+    fun startOver() {
+        val pools = usedUpPools
+        _uiState.value = QuizPlayUiState(mode = mode)
         viewModelScope.launch {
-            language = container.userPreferencesRepository.language.first()
-            questions = buildQuestionList()
-            if (questions.isEmpty()) {
-                _uiState.value = _uiState.value.copy(isLoading = false, noQuestionsAvailable = true)
-                return@launch
-            }
-            startTimeMillis = System.currentTimeMillis()
-            val attemptId = container.quizRepository.startAttempt(mode, categoryId, difficulty, questions.size)
-            _uiState.value = _uiState.value.copy(
-                isLoading = false,
-                totalQuestions = questions.size,
-                attemptId = attemptId,
-                isTwoPlayer = mode == "TWO_PLAYER",
-                livesRemaining = 3,
-            )
-            showQuestion(0)
+            container.questionPicker.startOver(pools)
+            load()
         }
+    }
+
+    private suspend fun load() {
+        language = container.userPreferencesRepository.language.first()
+        questions = buildQuestionList()
+        if (questions.isEmpty()) {
+            val seen = usedUpPools.sumOf { pool -> pool.distinctBy { it.id }.size }
+            _uiState.value = if (seen > 0) {
+                _uiState.value.copy(isLoading = false, allQuestionsSeen = seen)
+            } else {
+                _uiState.value.copy(isLoading = false, noQuestionsAvailable = true)
+            }
+            return
+        }
+        startTimeMillis = System.currentTimeMillis()
+        val attemptId = container.quizRepository.startAttempt(mode, categoryId, difficulty, questions.size)
+        _uiState.value = _uiState.value.copy(
+            isLoading = false,
+            totalQuestions = questions.size,
+            attemptId = attemptId,
+            isTwoPlayer = mode == "TWO_PLAYER",
+            livesRemaining = 3,
+        )
+        showQuestion(0)
     }
 
     private suspend fun buildQuestionList(): List<QuestionEntity> {
         val content = container.contentRepository
-        if (mode == "MOCK_TEST" && mockTestId != null) return content.getMockTestQuestions(mockTestId)
+        if (mode == "MOCK_TEST" && mockTestId != null) {
+            // A mock test is a fixed paper; its questions then count as asked everywhere else.
+            return content.getMockTestQuestions(mockTestId).also { paper -> container.questionPicker.markAsked(paper.map { it.id }) }
+        }
         if (mode == "RETRY_INCORRECT" && mockTestId != null) {
             val wrong = container.database.quizDao().getAnswers(mockTestId.toLongOrNull() ?: return emptyList())
                 .filter { !it.isCorrect }.map { it.questionId }
@@ -125,7 +143,6 @@ class QuizPlayViewModel(
         // actually picked are loaded in full. The bank has tens of thousands of questions.
         val pool = content.getQuestionRefsAvailableIn(language)
         val picker = container.questionPicker
-        val byId = pool.associateBy { it.id }
         // Reasoning questions belong only to the Brain Workout and picture questions only to the
         // Picture quiz, so no other mode can ever draw them.
         val reasoning = pool.filter { it.id.startsWith(REASONING_PREFIX) }
@@ -133,17 +150,12 @@ class QuizPlayViewModel(
         val general = gk.filter { it.type != "PICTURE_MCQ" }
         val intermediate = general.filter { it.difficulty == "MEDIUM" }
 
-        val picked = when (mode) {
-            "HOME_DAILY" -> picker.scheduled(Slot.HOME_DAILY, byId, listOf(intermediate to SCHEDULED_DAILY_COUNT), random)
-            "DAILY" -> picker.scheduled(Slot.DAILY, byId, listOf(intermediate to SCHEDULED_DAILY_COUNT), random)
-            // 5 Intermediate GK questions + 1 logical-reasoning question, fixed for the day.
-            "BRAIN_WORKOUT" -> picker.scheduled(
-                Slot.BRAIN_WORKOUT, byId,
-                listOf(intermediate.filter { it.type == "STANDARD_MCQ" } to 5, reasoning to 1), random,
-            )
-            "WEEKLY_CHALLENGE" -> picker.scheduled(
-                Slot.WEEKLY, byId, listOf(general.filter { it.difficulty != "EASY" } to WEEKLY_COUNT), random,
-            )
+        val (slot, parts) = when (mode) {
+            "HOME_DAILY" -> Slot.HOME_DAILY to listOf(intermediate to SCHEDULED_DAILY_COUNT)
+            "DAILY" -> Slot.DAILY to listOf(intermediate to SCHEDULED_DAILY_COUNT)
+            // 5 Intermediate GK questions + 1 logical-reasoning question.
+            "BRAIN_WORKOUT" -> Slot.BRAIN_WORKOUT to listOf(intermediate.filter { it.type == "STANDARD_MCQ" } to 5, reasoning to 1)
+            "WEEKLY_CHALLENGE" -> Slot.WEEKLY to listOf(general.filter { it.difficulty != "EASY" } to WEEKLY_COUNT)
             else -> {
                 val type = when (mode) {
                     "TRUE_FALSE", "FACT_OR_MYTH" -> "TRUE_FALSE"
@@ -155,9 +167,12 @@ class QuizPlayViewModel(
                 // Beginner, Intermediate and Advanced are separate pools: a short pool is never
                 // topped up from another difficulty. "Mixed" (null) draws from all three.
                 if (difficulty != null) eligible = eligible.filter { it.difficulty == difficulty }
-                picker.fresh(eligible, if (mode == "TWO_PLAYER") TWO_PLAYER_COUNT else SESSION_COUNT, random)
+                Slot.OPEN to listOf(eligible to if (mode == "TWO_PLAYER") TWO_PLAYER_COUNT else SESSION_COUNT)
             }
         }
+        val result = picker.pick(slot, parts, random)
+        usedUpPools = result.usedUp
+        val picked = result.questions
         val full = content.getQuestionsByIds(picked.map { it.id }).associateBy { it.id }
         return picked.mapNotNull { full[it.id] }
     }
