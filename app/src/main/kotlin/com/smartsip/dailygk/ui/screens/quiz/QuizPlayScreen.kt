@@ -125,7 +125,7 @@ fun QuizPlayScreen(
             ) {
                 Text(stringResource(R.string.quiz_all_seen_title), style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-                Text(stringResource(R.string.quiz_all_seen_body, state.allQuestionsSeen), style = MaterialTheme.typography.bodyLarge,
+                Text(stringResource(R.string.quiz_all_seen_body, state.allQuestionsSeen ?: 0), style = MaterialTheme.typography.bodyLarge,
                     textAlign = TextAlign.Center, modifier = Modifier.padding(top = 12.dp, bottom = 24.dp))
                 Button(onClick = viewModel::startOver) { Text(stringResource(R.string.quiz_start_again)) }
                 TextButton(onClick = onBack) { Text(stringResource(R.string.common_back)) }
