@@ -346,6 +346,41 @@ def main() -> int:
         for token in w:
             index[(group, token)].append((q["id"], w))
         kept_q.append(q)
+    # Same wording, whatever the answer. QASC in particular asks one fact several ways ("What can
+    # uneven heating of the earth's surface cause?" / "Uneven heating on the Earth's surface can
+    # cause what?") with different keyed answers, which plays as a repeat and looks contradictory.
+    # Questions made of symbols (formal logic, formulas) are left out: their words alone match.
+    reworded: dict = defaultdict(list)
+    kept_q2 = []
+    generated = ("q_ds_wd_", "q_reasoning_gen_")
+    question_words = stop | set("how when where why whose these those been can will would could should "
+                                "following true false not doing done does".split())
+    for q in kept_q:
+        w = {t for t in norm(q["questionEn"]).split() if t not in question_words and len(t) > 1}
+        symbolic = len(re.findall(r"[^\w\s.,?'\"()-]", q["questionEn"])) > 6
+        family = next((g for g in generated if q["id"].startswith(g)), None)
+        clash = None
+        if len(w) >= 3 and not symbolic and not q.get("imageAssetName"):
+            seen = set()
+            for token in w:
+                for pid, pw in reworded[token]:
+                    if pid in seen or (family and pid.startswith(family)):
+                        continue
+                    seen.add(pid)
+                    if len(w & pw) / len(w | pw) >= 0.75:
+                        clash = pid
+                        break
+                if clash:
+                    break
+        if clash:
+            dropped.append(("question", q["id"]))
+            continue
+        if len(w) >= 3 and not symbolic:
+            for token in w:
+                if len(reworded[token]) < 400:  # very common words add nothing but time
+                    reworded[token].append((q["id"], w))
+        kept_q2.append(q)
+    kept_q = kept_q2
     kept_f, fact_words = [], []
     for f in all_facts:
         w = words(f["textEn"])

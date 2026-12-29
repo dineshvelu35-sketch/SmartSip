@@ -39,6 +39,7 @@ class UserPreferencesRepository(private val context: Context) {
         /** Pre-1.2 per-difficulty histories, folded into [USED_QUESTIONS] on first read. */
         val LEGACY_SEEN = listOf("EASY", "MEDIUM", "HARD").map { stringSetPreferencesKey("seen_questions_$it") }
         val USED_QUESTIONS = stringSetPreferencesKey("used_question_ids")
+        /** Old fixed daily question sets (before 1.6); only cleared now. */
         fun allocationKey(slot: String) = stringPreferencesKey("quiz_allocation_$slot")
         val SURPRISE_FACT_ID = stringPreferencesKey("surprise_fact_id")
         val SURPRISE_FACT_VIEWS = intPreferencesKey("surprise_fact_views")
@@ -71,18 +72,6 @@ class UserPreferencesRepository(private val context: Context) {
         context.dataStore.edit { prefs ->
             prefs[Keys.USED_QUESTIONS] = prefs[Keys.USED_QUESTIONS].orEmpty() - released + picked
         }
-    }
-
-    /** A scheduled quiz's allocation, stored as "period|id1,id2,...". */
-    suspend fun quizAllocation(slot: String): Pair<String, List<String>>? {
-        val raw = context.dataStore.data.first()[Keys.allocationKey(slot)] ?: return null
-        val period = raw.substringBefore('|', "")
-        val ids = raw.substringAfter('|', "").split(',').filter { it.isNotBlank() }
-        return if (period.isEmpty() || ids.isEmpty()) null else period to ids
-    }
-
-    suspend fun setQuizAllocation(slot: String, period: String, ids: List<String>) {
-        context.dataStore.edit { it[Keys.allocationKey(slot)] = period + "|" + ids.joinToString(",") }
     }
 
     /** Clears the usage history and scheduled allocations (Settings > Reset learning progress). */
