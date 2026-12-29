@@ -249,22 +249,46 @@ def main() -> int:
     # Questions made of symbols (formal logic, formulas) are left out: their words alone match.
     reworded: dict = defaultdict(list)
     kept_q2 = []
-    generated = ("q_ds_wd_", "q_reasoning_gen_")
+    generated = ("q_ds_wd_", "q_reasoning")
     question_words = stop | set("how when where why whose these those been can will would could should "
                                 "following true false not doing done does".split())
+    def stem(t: str) -> str:  # "babies" -> "baby", "deserts" -> "desert": enough for comparing answers
+        return t[:-3] + "y" if t.endswith("ies") and len(t) > 4 else t[:-1] if t.endswith("s") and len(t) > 3 else t
+
+    def answer_words(q: dict) -> set:
+        if q["type"] == "TRUE_FALSE":
+            return set()
+        return {stem(t) for t in norm(q[f"option{'ABCD'[q['correctOptionIndex']]}En"]).split() if t not in question_words}
+
+    def same_question(a: dict, aw: set, b: dict, bw: set) -> bool:
+        # Identical words ask the same thing whatever the key says. Nearly identical words count
+        # only when the answers also overlap ("damage to buildings" / "extensive damage") or a
+        # True/False statement contains the other's answer: "Which noble gas is most abundant
+        # in the air?" and "Which gas is most abundant in the air?" are different questions.
+        if aw == bw:
+            return True
+        if len(aw & bw) / len(aw | bw) < 0.75:
+            return False
+        xa, xb = answer_words(a), answer_words(b)
+        if xa and xb:
+            return bool(xa & xb)
+        statement, other = (a, xb) if a["type"] == "TRUE_FALSE" else (b, xa)
+        return bool(other) and other <= {stem(t) for t in norm(statement["questionEn"]).split()}
+
     for q in kept_q:
-        w = {t for t in norm(q["questionEn"]).split() if t not in question_words and len(t) > 1}
+        # Numbers stay in: "1, 4, 9, 16" and "2, 4, 8, 16" are different series.
+        w = {t for t in norm(q["questionEn"]).split() if t not in question_words and (len(t) > 1 or t.isdigit())}
         symbolic = len(re.findall(r"[^\w\s.,?'\"()-]", q["questionEn"])) > 6
         family = next((g for g in generated if q["id"].startswith(g)), None)
         clash = None
         if len(w) >= 3 and not symbolic and not q.get("imageAssetName"):
             seen = set()
             for token in w:
-                for pid, pw in reworded[token]:
+                for pid, pw, peer in reworded[token]:
                     if pid in seen or (family and pid.startswith(family)):
                         continue
                     seen.add(pid)
-                    if len(w & pw) / len(w | pw) >= 0.75:
+                    if same_question(q, w, peer, pw):
                         clash = pid
                         break
                 if clash:
@@ -275,7 +299,7 @@ def main() -> int:
         if len(w) >= 3 and not symbolic:
             for token in w:
                 if len(reworded[token]) < 400:  # very common words add nothing but time
-                    reworded[token].append((q["id"], w))
+                    reworded[token].append((q["id"], w, q))
         kept_q2.append(q)
     kept_q = kept_q2
     kept_f, fact_words = [], []
